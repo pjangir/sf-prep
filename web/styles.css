@@ -127,6 +127,22 @@ html { scroll-padding-top: calc(var(--bar-min) + 1rem); }
   .pick-wide { display: flex; min-height: 2.75rem; } .pick-wide select { flex: 1; min-height: 2.75rem; }
   .pick-on { background: var(--sunk); border-color: var(--brand); }
   .pick:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .multi { display: inline-block; }
+  .multi:focus-within { outline: none; }
+  .multi summary { display: flex; align-items: center; gap: 0.4rem; min-height: 2.3rem; padding: 0 2.1rem 0 0.95rem; white-space: nowrap; }
+  .multi summary::-webkit-details-marker { display: none; }
+  .multi summary:focus-visible { border-radius: 999px; }
+  .multi strong { color: var(--ink); font-weight: 600; }
+  .multi[open] summary svg { transform: rotate(180deg); }
+  .pick-menu { scrollbar-width: thin; position: absolute; z-index: 20; top: calc(100% + 0.4rem); left: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); max-height: 19rem; overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem; border-radius: 1rem; border: 1.5px solid var(--line); background: var(--panel); box-shadow: 0 14px 30px -8px var(--cloud-shadow); }
+  .pick-menu label { display: flex; align-items: center; gap: 0.7rem; min-height: 2.6rem; padding: 0 0.8rem; border-radius: 0.7rem; color: var(--ink); cursor: pointer; }
+  .pick-menu label:hover { background: var(--sunk); }
+  .pick-menu input { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--brand); }
+  .pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem; margin-top: 2rem; }
+  .page { display: grid; place-items: center; min-width: 2.6rem; height: 2.6rem; padding: 0 0.5rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .page:hover { border-color: var(--brand); }
+  .page[aria-current] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  @media (max-width: 32rem) { .page[data-near] { display: none; } }
   .field { min-width: 0; width: 100%; min-height: 2.6rem; padding: 0 0.85rem; border-radius: 0.8rem; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font-size: 0.95rem; }
   .tag { display: inline-flex; align-items: center; border-radius: 0.45rem; padding: 0.15rem 0.55rem; background: var(--sunk); color: var(--soft); font-size: 0.8rem; font-weight: 600; }
   .tag-warn { background: var(--warn-bg); color: var(--warn); }

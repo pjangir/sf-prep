@@ -44,7 +44,7 @@ Tap a cloud to start. The switch above the clouds decides what happens:
 
 Mark each question **Mastered** or **Review later**. Clouds fill with colour as you master them. Set your interview date to see a countdown.
 
-To choose by cloud, level, role or real-world scenarios, use **Build your own set** further down the page. **Save set** keeps your choice on the home page under a name. A saved set stores the filters, not a fixed list, so new questions and your latest marks are included.
+To choose by cloud, level, role or real-world scenarios, use **Build your own set** further down the page. You can pick more than one choice in each filter. **Save set** keeps your choice on the home page under a name. A saved set stores the filters, not a fixed list, so new questions and your latest marks are included. Each set opens at a short link that works only in the browser that made it. Lists show 15 questions per page.
 
 **Packaging & ISV**, **CI/CD & DevOps** and **Recent Releases** are shortcuts to topics that also belong to Platform / Core. A question you master in one place is mastered in both.
 

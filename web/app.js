@@ -29,29 +29,57 @@ const newSeed = () => 1 + Math.floor(Math.random() * 1e6);
 
 function route() {
   const [page, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  return { page, params: Object.fromEntries(new URLSearchParams(query)) };
+  const params = Object.fromEntries(new URLSearchParams(query));
+  return { page, params: { ...openSets()[params.set], ...params } };
 }
 function link(page, params = {}) {
-  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+  const query = new URLSearchParams(Object.entries(params).filter(([k, v]) => v && !(params.set && FILTERS.includes(k)))).toString();
   return `#/${page}${query ? `?${query}` : ''}`;
 }
+
+const setsHere = {};
+const openSets = () => ({ ...setsHere, ...pref('open-sets') });
+function keepSet(id, filters) {
+  setsHere[id] = filters;
+  pref('open-sets', Object.fromEntries(Object.entries({ ...openSets(), [id]: filters }).slice(-100)));
+  return id;
+}
+const newSetId = () => `s${crypto.randomUUID().slice(0, 8)}`;
 const filtersOf = params => Object.fromEntries(FILTERS.filter(k => params[k]).map(k => [k, params[k]]));
 const without = (obj, ...keys) => Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
 
 const inCloud = (q, c) => c?.topics ? q.cloud === c.from && c.topics.includes(q.topic) : q.cloud === c?.id;
 const cloudOf = id => db.clouds.find(c => c.id === id);
 
+const asOptions = names => Object.entries(names).map(([id, name]) => ({ id, name }));
+const OPTIONS = {
+  cloud: () => db.clouds.filter(c => db.questions.some(q => inCloud(q, c))),
+  level: () => db.levels,
+  role: () => db.roles,
+  type: () => [{ id: 'scenario', name: 'Real-world scenarios' }],
+  status: () => asOptions(STATUS),
+  origin: () => asOptions(ORIGIN),
+};
+const picked = value => (value || '').split(',').filter(Boolean);
+const pickedNames = (key, f) => picked(f[key]).map(id => OPTIONS[key]().find(o => o.id === id)?.name ?? id);
+function toggled(key, value, f) {
+  if (!value) return '';
+  const now = picked(f[key]);
+  return OPTIONS[key]().map(o => o.id).filter(id => now.includes(id) !== (id === value)).join(',');
+}
+
 function matching(f) {
-  const cloud = cloudOf(f.cloud);
+  const clouds = picked(f.cloud).map(cloudOf);
+  const [levels, roles, statuses, origins] = ['level', 'role', 'status', 'origin'].map(k => picked(f[k]));
   const words = (f.q || '').toLowerCase().split(/\s+/).filter(Boolean);
   return db.questions.filter(q =>
-    (!f.cloud || inCloud(q, cloud)) &&
+    (!clouds.length || clouds.some(c => inCloud(q, c))) &&
     (!f.topic || q.topic === f.topic) &&
-    (!f.level || q.level === f.level) &&
-    (!f.role || q.role === f.role) &&
+    (!levels.length || levels.includes(q.level)) &&
+    (!roles.length || roles.includes(q.role)) &&
     (!f.type || q.scenario) &&
-    (!f.status || statusOf(q) === f.status) &&
-    (!f.origin || (f.origin === 'corrected' ? q.correction : q.origin === f.origin)) &&
+    (!statuses.length || statuses.includes(statusOf(q))) &&
+    (!origins.length || origins.some(o => o === 'corrected' ? q.correction : q.origin === o)) &&
     words.every(w => q.search.includes(w)));
 }
 
@@ -134,16 +162,18 @@ const header = q => `<header class="topbar"><div class="topbar-row">
   <button type="button" class="btn topbar-btn" data-theme-toggle aria-label="Switch to ${isDark() ? 'light' : 'dark'} mode">${icon(isDark() ? SUN : MOON)}</button>
 </div></header>`;
 
-const chips = (label, key, options, f) => `<div class="flex flex-wrap gap-2" role="group" aria-label="${label}">
-  ${[{ id: '', name: `All ${label.toLowerCase()}s` }, ...options].map(o => `<button type="button" class="chip" data-set="${key}" data-value="${esc(o.id)}" aria-pressed="${(f[key] || '') === o.id}">${esc(o.name)}</button>`).join('')}</div>`;
+const isPicked = (key, id, f) => id ? picked(f[key]).includes(id) : !f[key];
 
-const select = (label, key, options, f) => `<label class="pick ${f[key] ? 'pick-on' : ''}"><span>${label}</span>
-  <select name="${key}" data-filter="${key}"><option value="">All</option>${options.map(o => `<option value="${esc(o.id)}" ${f[key] === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>${CHEVRON}</label>`;
+const chips = (label, key, f) => `<div class="flex flex-wrap gap-2" role="group" aria-label="${label}">
+  ${[{ id: '', name: `All ${label.toLowerCase()}s` }, ...OPTIONS[key]()].map(o => `<button type="button" class="chip" data-set="${key}" data-value="${esc(o.id)}" aria-pressed="${isPicked(key, o.id, f)}">${esc(o.name)}</button>`).join('')}</div>`;
 
-const moreFilters = f => `${select('Role', 'role', db.roles, f)}
-  ${select('Type', 'type', [{ id: 'scenario', name: 'Real-world scenarios' }], f)}
-  ${select('Progress', 'status', Object.entries(STATUS).map(([id, name]) => ({ id, name })), f)}
-  ${select('Source', 'origin', Object.entries(ORIGIN).map(([id, name]) => ({ id, name })), f)}`;
+function menu(label, key, f) {
+  const names = pickedNames(key, f);
+  return `<details class="pick multi ${names.length ? 'pick-on' : ''}" data-menu="${key}"><summary><span>${label}</span><strong>${esc(names.length > 1 ? `${names.length} selected` : names[0] ?? 'All')}</strong>${CHEVRON}</summary>
+    <div class="pick-menu" role="group" aria-label="${label}">${[{ id: '', name: 'All' }, ...OPTIONS[key]()].map(o => `<label><input type="checkbox" data-filter="${key}" value="${esc(o.id)}" ${isPicked(key, o.id, f) ? 'checked' : ''}>${esc(o.name)}</label>`).join('')}</div></details>`;
+}
+
+const moreFilters = f => menu('Role', 'role', f) + menu('Type', 'type', f) + menu('Progress', 'status', f) + menu('Source', 'origin', f);
 
 const sources = urls => `<ul class="mt-2 space-y-1 text-sm">${(urls || []).filter(u => /^https:\/\//.test(u)).map(u =>
   `<li><a class="link break-all" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https:\/\//, ''))}</a></li>`).join('')}</ul>`;
@@ -172,10 +202,10 @@ const guideCards = guides => guides.map(g => `<a class="card guide-card" href="$
   <strong class="display">${esc(g.title)}</strong><span class="text-soft">${esc(g.summary)}</span></a>`).join('');
 
 function guidesFor(f) {
-  const cloud = cloudOf(f.cloud);
   const words = (f.q || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length) return db.guides.filter(g => words.every(w => g.search.includes(w)));
-  return cloud ? db.guides.filter(g => f.topic ? g.topic === f.topic : cloud.topics?.includes(g.topic)) : [];
+  const clouds = picked(f.cloud).map(cloudOf);
+  return db.guides.filter(g => clouds.some(c => f.topic ? g.topic === f.topic : c.topics?.includes(g.topic)));
 }
 
 function guide(params) {
@@ -203,13 +233,11 @@ function guide(params) {
 const setKey = f => JSON.stringify(FILTERS.map(k => f[k] ?? ''));
 const savedAs = f => state.sets.find(s => setKey(s.filters) === setKey(f));
 
-const describe = f => [
-  f.cloud && nameOf('clouds', f.cloud), f.topic, f.level && nameOf('levels', f.level), f.role && nameOf('roles', f.role),
-  f.type && 'Real-world scenarios', f.status && STATUS[f.status], f.origin && ORIGIN[f.origin], f.q && `“${f.q}”`,
-].filter(Boolean).join(', ');
+const describe = f => FILTERS.filter(k => f[k])
+  .flatMap(k => k === 'topic' ? f.topic : k === 'q' ? `“${f.q}”` : pickedNames(k, f)).join(', ');
 
 const saveSetButton = f => savedAs(f) ? `<span class="px-2 text-sm font-semibold text-good">Saved as “${esc(savedAs(f).name)}”</span>`
-  : '<button type="button" class="btn btn-quiet" data-save-set>Save set</button>';
+  : Object.keys(f).length ? '<button type="button" class="btn" data-save-set>Save set</button>' : '';
 
 function savedSets() {
   if (!state.sets.length) return '';
@@ -218,8 +246,8 @@ function savedSets() {
     return `<li class="card p-5 flex flex-col"><h3 class="text-lg font-bold break-words">${esc(s.name)}</h3>
       <p class="mt-1 text-sm text-soft">${esc(describe(s.filters))}</p>
       <p class="mt-1 mb-4 text-sm">${t.total ? `${plural(t.total, 'question')}, ${t.mastered} mastered` : 'No questions match right now'}</p>
-      <div class="mt-auto flex flex-wrap items-center gap-2">${t.total ? `<a class="btn btn-main" href="${esc(link('study', s.filters))}" data-set-name="${esc(s.name)}" aria-label="Study ${esc(s.name)}">Study</a>
-        <a class="btn" href="${esc(link('practice', { ...s.filters, n: 10, seed: newSeed() }))}" aria-label="Practise ${esc(s.name)}">Practise</a>` : ''}
+      <div class="mt-auto flex flex-wrap items-center gap-2">${t.total ? `<button type="button" class="btn btn-main" data-open="study" data-set-name="${esc(s.name)}" aria-label="Study ${esc(s.name)}">Study</button>
+        <button type="button" class="btn" data-open="practice" data-set-name="${esc(s.name)}" aria-label="Practise ${esc(s.name)}">Practise</button>` : ''}
         <button type="button" class="btn btn-quiet ml-auto" data-remove-set="${esc(s.name)}" aria-label="Delete ${esc(s.name)}">Delete</button></div></li>`;
   }).join('')}</ul></section>`;
 }
@@ -282,10 +310,11 @@ function home(params) {
       ${savedSets()}
       ${db.guides.length ? `<section class="mt-10"><h2 class="text-2xl font-bold">Step-by-step guides</h2><div class="mt-4 grid gap-3 sm:grid-cols-2">${guideCards(db.guides)}</div></section>` : ''}
       <section class="card mt-10 p-5 sm:p-7"><h2 class="text-2xl font-bold">Build your own set</h2>
-        <div class="mt-4">${chips('Level', 'level', db.levels, f)}</div>
-        <div class="mt-3 flex flex-wrap gap-2">${select('Cloud', 'cloud', db.clouds.filter(c => db.questions.some(q => inCloud(q, c))), f)}${moreFilters(f)}</div>
-        <div class="mt-5 flex flex-wrap items-center gap-3">${found ? `<a class="btn btn-main" href="${link('study', { ...f })}">Study ${plural(found, 'question')}</a>
-          <a class="btn" href="${link('practice', { ...f, n: 10, seed: newSeed() })}">Practise ${Math.min(10, found)}</a>` : '<p class="text-soft">No questions match. Try fewer filters.</p>'}
+        <p class="mt-1 text-soft">Pick as many as you like in each filter.</p>
+        <div class="mt-4">${chips('Level', 'level', f)}</div>
+        <div class="mt-3 flex flex-wrap gap-2">${menu('Cloud', 'cloud', f)}${moreFilters(f)}</div>
+        <div class="mt-5 flex flex-wrap items-center gap-3">${found ? `<button type="button" class="btn btn-main" data-open="study">Study ${plural(found, 'question')}</button>
+          <button type="button" class="btn" data-open="practice">Practise ${Math.min(10, found)}</button>` : '<p class="text-soft">No questions match. Try fewer filters.</p>'}
           ${Object.keys(f).length ? `${saveSetButton(f)}<button type="button" class="btn btn-quiet" data-clear>Clear filters</button>` : ''}</div></section>
       ${corrected ? `<p class="mt-8 text-center text-soft">${plural(corrected, 'answer')} corrected after checking Salesforce sources. <a class="link" href="${link('study', { origin: 'corrected' })}">Read them</a></p>` : ''}
     </div>${footer}`;
@@ -303,7 +332,7 @@ function topicsOf(f) {
 const topicCount = questions => { const t = tally(questions); return `${t.mastered}/${t.total}`; };
 
 const studyItem = q => `<article class="py-9 first:pt-0 border-b-2 border-line last:border-0 scroll-mt-4" id="q-${q.id}">
-  ${tags(q, !list.f.cloud)}
+  ${tags(q, !cloudOf(list.f.cloud))}
   <h2 class="mt-3 mb-4 max-w-3xl text-2xl font-bold leading-snug text-pretty">${esc(q.question)}</h2>
   ${questionImage(q)}
   ${answer(q)}
@@ -311,52 +340,58 @@ const studyItem = q => `<article class="py-9 first:pt-0 border-b-2 border-line l
     <button type="button" class="btn btn-quiet" data-open-note="${q.id}" aria-expanded="${Boolean(state.items[q.id]?.note)}">${state.items[q.id]?.note ? 'Hide note' : 'Add a note'}</button></div>
   <div class="mt-4 max-w-3xl ${state.items[q.id]?.note ? '' : 'hidden'}" data-note-box="${q.id}">${noteBox(q)}</div></article>`;
 
+function pager(f, p, pages) {
+  if (pages < 2) return '';
+  const to = (n, text, more = '') => `<a class="page" href="${esc(link('study', { ...f, p: n > 1 ? n : '' }))}" ${more}>${text}</a>`;
+  const shown = [...new Set([1, p - 1, p, p + 1, pages])].filter(n => n >= 1 && n <= pages);
+  const numbers = shown.map((n, i) => `${i && n - shown[i - 1] > 1 ? '<span aria-hidden="true">…</span>' : ''}${to(n, n, `aria-label="Page ${n}" ${n === p ? 'aria-current="page"' : ''} ${Math.abs(n - p) === 1 && n > 1 && n < pages ? 'data-near' : ''}`)}`).join('');
+  return `<nav aria-label="Pages" class="pager">${p > 1 ? to(p - 1, icon('<path d="m15 6-6 6 6 6"/>', 18), 'aria-label="Previous page"') : ''}${numbers}${p < pages ? to(p + 1, icon('<path d="m9 6 6 6-6 6"/>', 18), 'aria-label="Next page"') : ''}</nav>`;
+}
+
 function study(params) {
   const target = byId.get(params.at);
   if (params.at && !target) return notFound();
   const f = target ? { cloud: target.cloud, topic: target.topic } : filtersOf(params);
   const cloud = cloudOf(f.cloud);
-  if (f.cloud && !cloud) return notFound();
+  if (picked(f.cloud).some(id => !cloudOf(id))) return notFound();
+  const manyClouds = f.cloud && !cloud;
   const topics = cloud?.topics?.length === 1 ? [] : topicsOf(f);
-  const questions = matching(f);
+  const key = setKey(f);
+  // Keep the same list between pages, so marking a question doesn't shift the next page
+  const questions = list?.key === key ? list.questions : matching(f);
+  const pages = Math.max(1, Math.ceil(questions.length / PAGE));
+  const p = target ? 1 + Math.floor(questions.indexOf(target) / PAGE) : Math.min(pages, Math.max(1, Math.floor(Number(params.p)) || 1));
+  const from = (p - 1) * PAGE;
   const title = savedAs(f)?.name ?? (cloud ? cloud.name : f.q ? `Results for “${f.q}”` : f.origin === 'corrected' ? 'Corrected answers' : 'Your set');
   const guides = guidesFor(f);
   const at = topics.findIndex(t => t.name === f.topic);
-  const nextTopic = at >= 0 ? topics[at + 1] : null;
+  const nextTopic = at >= 0 && p === pages ? topics[at + 1] : null;
   const active = ['level', 'role', 'type', 'status', 'origin'].filter(k => f[k]).length;
-  list = { f, questions, shown: 0 };
+  list = { f, key, questions };
   if (cloud && f.topic) pref('topics', { ...pref('topics'), [cloud.id]: f.topic });
-  if (cloud) pref('last', { href: link('study', f), label: f.topic || cloud.name });
+  const here = { ...f, set: params.set };
+  if (cloud) pref('last', { href: link('study', { ...f, p: p > 1 ? p : '' }), label: f.topic || cloud.name });
 
-  const practise = questions.length ? link('practice', { ...f, ...(f.topic ? {} : { n: 10 }), seed: newSeed() }) : '';
+  const practise = questions.length ? link('practice', { ...here,...(f.topic ? {} : { n: 10 }), seed: newSeed() }) : '';
   app.innerHTML = `${header(f.q)}<div class="sky under-bar pb-12">
     <div class="mx-auto max-w-6xl px-4 sm:px-6 pt-3"><a href="#/" class="link font-semibold">All clouds</a>
       <div class="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-5"><h1 tabindex="-1" class="text-4xl sm:text-5xl font-extrabold tracking-tight">${esc(title)}</h1>
-        <nav class="switch" aria-label="Mode"><a href="${esc(location.hash)}" aria-current="page">Study</a>${practise ? `<a href="${esc(practise)}">Practise</a>` : ''}</nav></div></div></div>
+        <div class="flex flex-wrap items-center gap-3">${saveSetButton(f)}<nav class="switch" aria-label="Mode"><a href="${esc(location.hash)}" aria-current="page">Study</a>${practise ? `<a href="${esc(practise)}">Practise</a>` : ''}</nav></div></div>
+      ${manyClouds ? `<p class="mt-3">${esc(pickedNames('cloud', f).join(', '))}</p>` : ''}</div></div>
     <div class="mx-auto max-w-6xl px-4 sm:px-6 pb-16 grid gap-8 ${topics.length ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : ''}">
       ${topics.length ? `<aside class="lg:sticky lg:top-[4.5rem] self-start lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:pr-2">
         <label class="pick pick-wide lg:hidden"><span>Topic</span><select name="topic" data-filter="topic"><option value="">All topics</option>${topics.map(t => `<option ${t.name === f.topic ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>${CHEVRON}</label>
         <nav aria-label="Topics" class="hidden lg:block">${topics.map(t => `<a class="topic" href="${esc(link('study', { ...f, topic: t.name }))}" aria-current="${t.name === f.topic}"><span class="flex-1">${esc(t.name)}</span><span class="text-sm tabular-nums" data-count="${esc(t.name)}">${topicCount(t.questions)}</span></a>`).join('')}
           <a class="topic" href="${esc(link('study', without(f, 'topic')))}" aria-current="${!f.topic}">All topics</a></nav></aside>` : ''}
       <main id="main" tabindex="-1" class="outline-none min-w-0">
-        <div class="mb-8">${chips('Level', 'level', db.levels, f)}
+        <div class="mb-8">${chips('Level', 'level', f)}
           <div class="mt-2 flex flex-wrap items-center gap-2">${moreFilters(f)}
-            ${active ? `<a class="link px-2 text-sm font-semibold" href="${esc(link('study', without(f, 'level', 'role', 'type', 'status', 'origin')))}">Clear filters</a>` : ''}${active || f.q ? saveSetButton(f) : ''}</div></div>
-        ${guides.length ? `<div class="mb-10 grid gap-3 sm:grid-cols-2">${guideCards(guides)}</div>` : ''}
-        ${questions.length ? '<div id="items"></div><div id="more"></div>' : `<p class="text-lg">No questions match.</p><a class="btn mt-4" href="${esc(link('study', { cloud: f.cloud }))}">Clear filters</a>`}
+            ${active ? `<a class="link px-2 text-sm font-semibold" href="${esc(link('study', without(f, 'level', 'role', 'type', 'status', 'origin')))}">Clear filters</a>` : ''}</div>
+          ${questions.length ? `<p class="mt-4 text-sm text-soft">${pages > 1 ? `${from + 1} to ${Math.min(from + PAGE, questions.length)} of ` : ''}${plural(questions.length, 'question')}</p>` : ''}</div>
+        ${guides.length && p === 1 ?`<div class="mb-10 grid gap-3 sm:grid-cols-2">${guideCards(guides)}</div>` : ''}
+        ${questions.length ? questions.slice(from, from + PAGE).map(studyItem).join('') + pager(here, p, pages) : `<p class="text-lg">No questions match.</p><a class="btn mt-4" href="${esc(link('study', { cloud: f.cloud }))}">Clear filters</a>`}
         ${questions.length ? `<div class="mt-10 flex flex-wrap gap-3">${nextTopic ? `<a class="btn btn-main" href="${esc(link('study', { ...f, topic: nextTopic.name }))}">Next: ${esc(nextTopic.name)}</a>` : ''}<a class="btn" href="${esc(practise)}">Test yourself on these</a></div>` : ''}
       </main></div>${footer}`;
-  do showMore(); while (target && list.shown <= questions.indexOf(target));
-}
-
-const watcher = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) showMore(); }, { rootMargin: '1200px' });
-
-function showMore() {
-  const more = $('#more');
-  if (!more) return;
-  watcher.unobserve(more);
-  $('#items').insertAdjacentHTML('beforeend', list.questions.slice(list.shown, list.shown += PAGE).map(studyItem).join(''));
-  if (list.shown < list.questions.length) watcher.observe(more);
 }
 
 /* practice */
@@ -407,11 +442,12 @@ function practice(params) {
   const dots = session.ids.length <= 10
     ? `<div class="flex flex-wrap justify-center gap-2.5" role="img" aria-label="Question ${index + 1} of ${session.ids.length}">${session.ids.map((x, i) => `<span class="dot dot-${statusOf(byId.get(x))} ${i === index ? 'dot-now' : ''}"></span>`).join('')}</div>`
     : `<p class="text-center tabular-nums font-semibold">${index + 1} of ${session.ids.length}</p>`;
-  const exit = link(rest.cloud ? 'study' : '', filtersOf(rest));
+  const exit = link(rest.cloud || rest.set ? 'study' : '', { ...filtersOf(rest), set: rest.set });
   app.innerHTML = `<div class="topbar slim"><div class="mx-auto h-full max-w-3xl px-4 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center gap-4"><a href="${esc(exit)}" class="link font-semibold justify-self-start">End</a>${dots}
       ${session.prev ? `<a href="${esc(session.prev)}" class="link font-semibold justify-self-end">Previous</a>` : '<span></span>'}</div></div>
     <div class="sky under-slim min-h-dvh flex flex-col">
     <main id="main" tabindex="-1" class="outline-none mx-auto w-full max-w-3xl px-4 sm:px-6 pt-4 pb-8 flex-1">
+      ${Object.keys(filtersOf(rest)).length ? `<div class="mb-4 flex items-center justify-between gap-4"><p class="min-w-0 truncate font-semibold">${esc(describe(filtersOf(rest)))}</p><div class="flex-none">${saveSetButton(filtersOf(rest))}</div></div>` : ''}
       <article class="card p-5 sm:p-9">${tags(q, true)}
         <h1 tabindex="-1" class="mt-5 text-3xl sm:text-4xl font-bold leading-tight text-pretty">${esc(q.question)}</h1>
         ${questionImage(q)}
@@ -453,7 +489,7 @@ function finished(rest) {
     <p class="mt-4 text-xl">${t.mastered} mastered, ${t.review} to review${t.unseen ? `, ${t.unseen} skipped` : ''}</p>
     <div class="mt-7">${bar(t)}</div>
     <div class="mt-9 flex flex-wrap justify-center gap-3">${again ? `<a class="btn btn-main" href="${esc(again)}">Another ${esc(rest.n)}</a>` : ''}
-      ${t.review ? `<a class="btn" href="${esc(link('study', { ...filtersOf(rest), status: 'review' }))}">Study the ${t.review === 1 ? 'one' : t.review} to review</a>` : ''}<a class="btn" href="#/">All clouds</a></div></main>${footer}</div>`;
+      ${t.review ? `<a class="btn" href="${esc(link('study', { ...filtersOf(rest), status: 'review' }))}">Study the ${t.review === 1 ? 'one' : t.review} to review</a>` : ''}${saveSetButton(filtersOf(rest))}<a class="btn" href="#/">All clouds</a></div></main>${footer}</div>`;
 }
 
 const message = (title, text) => {
@@ -482,8 +518,9 @@ function render() {
   if (!pendingNote) showNotice();
   const { page, params } = route();
   if (page !== 'practice') session = null;
-  watcher.disconnect();
-  if (!page) home(params);
+  if (page !== 'study') list = null;
+  if (params.set && !openSets()[params.set]) message('Set not found', 'A set link opens only in the browser that made it.');
+  else if (!page) home(params);
   else if (page === 'study') study(params);
   else if (page === 'practice') practice(params);
   else if (page === 'guide') guide(params);
@@ -502,16 +539,38 @@ function rerender(selector, page, params) {
   history.replaceState(null, '', link(page, params));
   lastPath = location.hash;
   const y = scrollY;
+  const open = $('.multi[open]');
+  const menuY = open && $('.pick-menu', open).scrollTop;
   app.classList.add('settled');
   render();
   scrollTo(0, y);
+  const again = open && $(`[data-menu="${open.dataset.menu}"]`);
+  if (again) {
+    again.open = true;
+    fitMenu(again);
+    $('.pick-menu', again).scrollTop = menuY;
+  }
   $(selector)?.focus({ preventScroll: true });
 }
 
 function setFilter(key, value, selector) {
   const { page, params } = route();
-  rerender(selector, page, { ...(params.at ? list.f : params), [key]: value });
+  const next = { ...(params.at ? list.f : without(params, 'p')), [key]: value };
+  if (next.set) keepSet(next.set, filtersOf(next));
+  rerender(selector, page, next);
 }
+
+function toggleFilter(key, value, selector) {
+  const { params } = route();
+  setFilter(key, toggled(key, value, params.at ? list.f : params), selector);
+}
+
+function fitMenu(details) {
+  const box = $('.pick-menu', details);
+  box.style.left = '';
+  box.style.left = `${Math.min(0, document.documentElement.clientWidth - 16 - box.getBoundingClientRect().right)}px`;
+}
+const closeMenus = target => $$('.multi[open]').forEach(d => { if (!d.contains(target)) d.open = false; });
 
 function refreshCounts() {
   if (list?.f.cloud) topicsOf(without(list.f, 'status')).forEach(t => { const el = $(`[data-count="${CSS.escape(t.name)}"]`); if (el) el.textContent = topicCount(t.questions); });
@@ -528,9 +587,12 @@ app.addEventListener('click', async e => {
   } else if ('reveal' in d) reveal();
   else if (d.mark && session?.current) markAndGo(d.mark);
   else if (d.mark) { await mark(d.id, d.mark); refreshCounts(); }
-  else if ('set' in d) setFilter(d.set, d.value, `[data-set="${d.set}"][data-value="${d.value}"]`);
+  else if ('set' in d) toggleFilter(d.set, d.value, `[data-set="${d.set}"][data-value="${d.value}"]`);
   else if ('clear' in d) rerender('[data-set]', '', {});
-  else if (d.mode) { pref('mode', d.mode); rerender(`[data-mode="${d.mode}"]`, '', route().params); }
+  else if (d.open) {
+    const filters = d.setName ? state.sets.find(s => s.name === d.setName).filters : filtersOf(route().params);
+    location.hash = link(d.open, { set: keepSet(newSetId(), filters), ...(d.open === 'practice' && { n: 10, seed: newSeed() }) });
+  } else if (d.mode) { pref('mode', d.mode); rerender(`[data-mode="${d.mode}"]`, '', route().params); }
   else if (d.openNote) {
     const box = $(`[data-note-box="${d.openNote}"]`);
     const open = !box.classList.toggle('hidden');
@@ -543,12 +605,11 @@ app.addEventListener('click', async e => {
     $('#interview').returnValue = 'cancel';
     $('#interview').showModal();
   } else if ('saveSet' in d) {
-    newSet = list && route().page ? list.f : filtersOf(route().params);
+    newSet = list?.f ?? filtersOf(route().params);
     $('#save-set-about').textContent = `${describe(newSet)}. ${plural(matching(newSet).length, 'question')} now.`;
-    $('#set-name').value = describe(newSet).slice(0, 60);
+    $('#set-name').value = '';
     $('#save-set').returnValue = 'cancel';
     $('#save-set').showModal();
-    $('#set-name').select();
   } else if (d.removeSet) {
     if (confirm(`Delete the set “${d.removeSet}”? Your marks and notes are kept.`)) changeSets({ remove: d.removeSet }, 'h1');
   } else if ('themeToggle' in d) {
@@ -571,7 +632,9 @@ async function changeSets(change, focus) {
     await saveSet(change);
     showNotice();
     const { page, params } = route();
-    rerender(focus, page, params);
+    // A full redraw would hide an open answer
+    if (page === 'practice') { $('[data-save-set]').outerHTML = saveSetButton(change.filters); $('h1').focus({ preventScroll: true }); }
+    else rerender(focus, page, params);
     say(change.remove ? 'Set deleted' : 'Set saved');
   } catch (err) { showNotice(saveError(err)); }
 }
@@ -582,7 +645,19 @@ $('#save-set').addEventListener('close', e => {
   if (e.target.returnValue === 'save' && name) changeSets({ name, filters: newSet }, `[data-set-name="${CSS.escape(name)}"]`);
 });
 
-app.addEventListener('change', e => { const key = e.target.dataset.filter; if (key) setFilter(key, e.target.value, `[data-filter="${key}"]`); });
+app.addEventListener('change', e => {
+  const { type, value, dataset: { filter: key } } = e.target;
+  if (!key) return;
+  if (type === 'checkbox') toggleFilter(key, value, `[data-filter="${key}"][value="${value}"]`);
+  else setFilter(key, value, `[data-filter="${key}"]`);
+});
+app.addEventListener('toggle', e => { if (e.target.matches('.multi[open]')) fitMenu(e.target); }, true);
+app.addEventListener('keydown', e => {
+  const open = e.key === 'Escape' && e.target.closest('.multi[open]');
+  if (open) { open.open = false; $('summary', open).focus(); }
+});
+document.addEventListener('click', e => closeMenus(e.target));
+document.addEventListener('focusin', e => closeMenus(e.target));
 app.addEventListener('input', e => { if (e.target.dataset.note) queueNote(e.target.dataset.note, e.target.value); });
 app.addEventListener('submit', e => {
   e.preventDefault();
@@ -592,7 +667,7 @@ app.addEventListener('submit', e => {
 $('#skip').addEventListener('click', e => { e.preventDefault(); $('#main').focus(); });
 
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !session?.current) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !session?.current || $('dialog[open]')) return;
   if (e.target.closest('input, textarea, select')) { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === ' ' && e.target.closest('button, a, summary') && !e.target.closest('#controls [data-mark]')) return;
   const { open, next, prev } = session;
