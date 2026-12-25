@@ -226,20 +226,17 @@ function savedSets() {
 
 /* home */
 
-const CLOUD = 'M62 140C28 140 8 118 8 92 8 68 26 50 50 48 58 23 82 8 108 8c26 0 47 14 57 35 5-1.500 11-2.500 17-2.500 30 0 50 22 50 49 0 28-21 50.500-50 50.500z';
-
 function cloudTile(c, i, mode) {
   const questions = db.questions.filter(q => inCloud(q, c));
   if (!questions.length) return '';
   const t = tally(questions);
   const share = t.mastered / t.total;
-  const top = share === 1 ? -12 : 140 - Math.max(share * 132, share ? 10 : 0);
+  const height = share === 1 ? 110 : 5 + Math.max(share * 90, 10);
   const topic = pref('topics')?.[c.id];
   const href = mode === 'practice' ? link('practice', { cloud: c.id, n: 10, seed: newSeed() })
     : link('study', { cloud: c.id, topic: questions.some(q => q.topic === topic) ? topic : questions[0].topic });
   return `<li class="cloud-slot" style="--i:${i}"><a class="cloud ${t.total > 100 ? 'big' : ''}" href="${esc(href)}" style="--c:${esc(c.color)}">
-    <svg viewBox="0 0 240 148" aria-hidden="true"><clipPath id="clip-${i}"><path d="${CLOUD}"/></clipPath><path class="cloud-body" d="${CLOUD}"/>
-      ${share ? `<path class="cloud-fill" clip-path="url(#clip-${i})" d="M0 ${top}q30-9 60 0t60 0 60 0 60 0V148H0z"/>` : ''}</svg>
+    <span class="cloud-art"><span class="cloud-body">${share ? `<span class="cloud-fill" style="height:${height}%"></span>` : ''}</span></span>
     <span class="cloud-text"><span class="display font-bold !leading-tight text-[1.05rem] ${t.total > 100 ? 'sm:text-2xl' : ''}">${esc(c.name)}</span>
       <span class="text-sm ${share ? '' : 'text-soft'}">${share ? `${t.mastered} of ${t.total} mastered` : plural(t.total, 'question')}</span></span></a></li>`;
 }

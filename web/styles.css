@@ -18,7 +18,7 @@
   --cloud: #ffffff; --cloud-shadow: rgb(24 88 150 / 0.22); --fill-mix: 34%;
   --tok-key: #8a2fb8; --tok-str: #16703f; --tok-num: #a8490b; --tok-com: #5b7088; --tok-ann: #0a5cb0;
   --bar: 5.5rem; --bar-min: 3.5rem;
-  color-scheme: light;
+  color-scheme: only light;
 }
 @media (max-width: 40rem) { :root { --bar: 7.75rem; } }
 html { scroll-padding-top: calc(var(--bar-min) + 1rem); }
@@ -30,7 +30,7 @@ html { scroll-padding-top: calc(var(--bar-min) + 1rem); }
   --sky: linear-gradient(#070d24 0%, #111f4d 50%, #1a2d62 78%, var(--page) 100%);
   --cloud: #25396b; --cloud-shadow: rgb(0 0 0 / 0.4); --fill-mix: 58%;
   --tok-key: #d5a1f5; --tok-str: #8fdcab; --tok-num: #f5b07a; --tok-com: #8ea3c4; --tok-ann: #7cc4ff;
-  color-scheme: dark;
+  color-scheme: only dark;
 }
 
 @layer base {
@@ -83,9 +83,10 @@ html { scroll-padding-top: calc(var(--bar-min) + 1rem); }
   .clouds { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.25rem; }
   .cloud { --w: 12.4rem; position: relative; display: grid; place-items: center; width: var(--w); aspect-ratio: 240 / 148; border-radius: 40%; text-align: center; transition: transform 0.25s ease; }
   .cloud.big { --w: 17.5rem; }
-  .cloud svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 14px var(--cloud-shadow)); }
-  .cloud-body { fill: var(--cloud); }
-  .cloud-fill { fill: color-mix(in srgb, var(--c) var(--fill-mix), var(--cloud)); }
+  .cloud-art { position: absolute; inset: 0; filter: drop-shadow(0 10px 14px var(--cloud-shadow)); }
+  /* Background colours, not SVG fills: browsers that force dark mode recolour these to match the text */
+  .cloud-body { position: absolute; inset: 0; background-color: var(--cloud); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 148'%3E%3Cpath d='M62 140C28 140 8 118 8 92 8 68 26 50 50 48 58 23 82 8 108 8c26 0 47 14 57 35 5-1.500 11-2.500 17-2.500 30 0 50 22 50 49 0 28-21 50.500-50 50.500z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 148'%3E%3Cpath d='M62 140C28 140 8 118 8 92 8 68 26 50 50 48 58 23 82 8 108 8c26 0 47 14 57 35 5-1.500 11-2.500 17-2.500 30 0 50 22 50 49 0 28-21 50.500-50 50.500z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+  .cloud-fill { position: absolute; inset: auto 0 0; background-color: color-mix(in srgb, var(--c) var(--fill-mix), var(--cloud)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5q30-9 60 0t60 0V10H0z'/%3E%3C/svg%3E") 0 0 / 50% 0.6rem repeat-x, linear-gradient(#000 0 0) 0 0.55rem no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5q30-9 60 0t60 0V10H0z'/%3E%3C/svg%3E") 0 0 / 50% 0.6rem repeat-x, linear-gradient(#000 0 0) 0 0.55rem no-repeat; }
   .cloud-text { position: relative; display: grid; gap: 0.1rem; padding: 14% 15% 0; line-height: 1.15; }
   .cloud:hover { transform: translateY(-6px) scale(1.03); }
   .cloud:active { transform: scale(0.98); }
