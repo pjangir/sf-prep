@@ -219,7 +219,7 @@ def save_set(change):
     filters = change.get("filters")
     if not remove and not (
         isinstance(filters, dict) and filters and set(filters) <= FILTERS
-        and all(isinstance(v, str) and 0 < len(v) <= 200 for v in filters.values())
+        and all(isinstance(v, str) and 0 < len(v) <= 500 for v in filters.values())
     ):
         raise ValueError("the set needs at least one filter")
     with lock:

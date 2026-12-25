@@ -1,6 +1,6 @@
 # SF Prep
 
-687 Salesforce interview questions with answers, from basic to expert. They cover eight clouds, plus leadership and project stories. Read them in Study mode or test yourself in Practise mode. It also has step-by-step guides, such as deploying with GitHub Actions. Free, with no account.
+755 Salesforce interview questions with answers, from basic to expert. They cover eight clouds, plus leadership and project stories. Read them in Study mode or test yourself in Practise mode. It also has step-by-step guides, such as deploying with GitHub Actions. Free, with no account.
 
 **Open it now: https://pjangir.github.io/sf-prep/**
 
@@ -46,7 +46,7 @@ Mark each question **Mastered** or **Review later**. Clouds fill with colour as 
 
 To choose by cloud, level, role or real-world scenarios, use **Build your own set** further down the page. You can pick more than one choice in each filter. **Save set** keeps your choice on the home page under a name. A saved set stores the filters, not a fixed list, so new questions and your latest marks are included. Each set opens at a short link that works only in the browser that made it. Lists show 15 questions per page.
 
-**Packaging & ISV**, **CI/CD & DevOps** and **Recent Releases** are shortcuts to topics that also belong to Platform / Core. A question you master in one place is mastered in both.
+**Field Service** is a shortcut to topics in Service Cloud. **Reports & Dashboards**, **Packaging & ISV**, **CI/CD & DevOps** and **Recent Releases** are shortcuts to topics in Platform / Core. A question you master in one place is mastered in both.
 
 **Step-by-step guides** are on the home page and inside their topic. They cover deploying to QA, UAT and production with GitHub Actions, and building managed, unlocked and unmanaged packages.
 

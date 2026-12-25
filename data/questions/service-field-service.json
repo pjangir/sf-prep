@@ -1,0 +1,422 @@
+[
+  {
+    "id": "fsl-01",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How do a work order, a work order line item and a service appointment work together?",
+    "answer": "| Record | Answers | Example |\n| --- | --- | --- |\n| Work Order | **What** must be done, for whom | Repair the heating at Hill School |\n| Work Order Line Item | Which **parts of the job** | Boiler 1, Boiler 2, thermostat |\n| Service Appointment | **When** someone visits, and **who** | Tuesday 9:00 to 11:00, Sam |\n| Assigned Resource | Links the visit to the technician | Sam |\n\nOne work order can have many appointments. If the first visit finds a missing part, you add a second appointment to the same work order. The job is still one job.\n\nAn appointment can sit under the work order or under one line item. It takes the address, account, territory and work type from its parent.\n\nAn easy way to say it in an interview: the work order is the **work**, and the service appointment is the **visit**.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_appointments.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_wo.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-02",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A customer calls about a broken freezer. Walk through what happens in Field Service, from the call to the finished job.",
+    "answer": "1. **Case.** The agent logs the problem and links the freezer (Asset).\n2. **Work order.** The agent creates it from the case and picks the work type \"Freezer repair\". That brings the duration, skills and parts needed.\n3. **Service appointment.** Created automatically if the work type is set to do so. Status: None.\n4. **Booking.** The agent offers time slots. The chosen slot becomes the arrival window.\n5. **Scheduling.** The scheduler finds a technician with the right skill, in the right territory, who is free. Status: Scheduled.\n6. **Dispatch.** The dispatcher, or an automatic rule, releases the job to the technician's phone. Status: Dispatched.\n7. **On site.** The technician sets In Progress, follows the steps, records the parts used and gets a signature.\n8. **Finish.** The appointment becomes Completed, and a service report goes to the customer.\n9. **Close.** Your automation completes the work order and the case. Salesforce doesn't do this for you.\n\nMost projects need work at steps 4 and 9: offering realistic slots, and closing the parent records.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_appointments.htm&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=pfs_lifecycle.htm"
+    ]
+  },
+  {
+    "id": "fsl-03",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What does a work type do, and what happens to existing jobs when you change one?",
+    "answer": "A work type is a template for a kind of job, such as \"Annual boiler service\". When you put it on a work order or line item, it copies in:\n\n- Estimated duration\n- Required skills\n- Required products\n- Minimum crew size\n- A service appointment, if **Auto-Create Service Appointment** is ticked\n\nThe important word is **copies**. Changes to the work type apply only to new work. If you change the duration from 60 to 90 minutes, appointments that already exist stay at 60. If you turn on Auto-Create, old work orders don't get an appointment.\n\nAn auto-created appointment has a due date seven days after it was created. You can change that number for the whole org or for one work type. Forgetting it is a common reason why jobs planned for next month can't be scheduled.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=fs_work_type_guidelines.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_work_types.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-04",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A service appointment has many date fields. Explain Earliest Start, Due Date, Arrival Window, Scheduled and Actual.",
+    "answer": "| Fields | Meaning | Example |\n| --- | --- | --- |\n| Earliest Start Permitted and Due Date | The limits. The scheduler looks only between them | 1 June to 10 June |\n| Arrival Window Start and End | The promise to the customer | 4 June, 9:00 to 12:00 |\n| Scheduled Start and End | The plan for the technician | 4 June, 10:15 to 11:15 |\n| Actual Start and End | What really happened | 10:32 to 11:50 |\n\nA **scheduling policy** enforces these with work rules. The rules for Earliest Start and Due Date are required in every policy. You add rules for the arrival window if you want the promise kept.\n\nTwo useful points:\n\n- The customer should see the **arrival window**, not the scheduled time. The scheduled time can move inside the window.\n- If nobody can be found, check the due date first. It may already be in the past.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.fs_appointment_fields.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_optimization_theory_work_rules_match_time.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-05",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "When do you use work order line items, and when do you use a work plan with work steps?",
+    "answer": "|  | Line item | Work step |\n| --- | --- | --- |\n| Is | A separate piece of work | One item on a checklist |\n| Example | Repair pump 2 | Turn off the power |\n| Can have its own asset, skills and parts | Yes | No |\n| Can have its own appointment | Yes | No |\n| Can run a mobile flow or quick action | Through the page | Yes, from the step |\n\nMy test: could someone else do this piece on another day? If yes, it's a line item. If it's just the next thing to do, it's a step.\n\nWork plans come from templates. **Selection rules** add the right plan automatically, based on fields such as work type, asset or location. The steps are copied when the rule runs, so later changes to the template don't affect open jobs.\n\nLimits for the mobile app: 1,000 steps on a work order, and 20,000 characters across the step fields. Steps beyond that may not appear, so keep checklists short.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.fs_work_plans_intro.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.mfs_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-06",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The technician completed the appointment, but the work order still says In Progress and the invoice didn't go out. Is it a bug?",
+    "answer": "No. Changing the status of an appointment **doesn't change** the work order or its line items. You have to build that.\n\nI'd use a record-triggered flow on Service Appointment:\n\n1. Run after save, when Status Category changes to Completed, Cannot Complete or Canceled.\n2. Find the work order, directly or through the line item.\n3. Look for any other appointment on that job that is still open. If there is one, stop.\n4. If every visit is finished and at least one is Completed, set the work order to Completed.\n5. If the last visit is Cannot Complete, set it to On Hold and create a task for the dispatcher.\n\nDetails that matter:\n\n- Use **Status Category**, not Status. Custom statuses such as \"Finished, needs photo\" then work without changing the flow.\n- Don't complete the work order after the **first** visit. A two-visit job would be invoiced too early.\n- Make the invoice depend on the work order, not on the appointment.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.fs_status_categories.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_appointment_fields.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-07",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A hospital has three machines to repair. Do you create one appointment or three?",
+    "answer": "It depends on who goes and when, not on how many machines there are.\n\n| Situation | Design |\n| --- | --- |\n| One technician, one visit | One work order, three line items, **one appointment on the work order** |\n| Different skills or different days | One work order, three line items, **one appointment on each line item** |\n| Different contracts or invoices | Three work orders |\n\nThe line items are useful in every case. Each has its own asset, so the history of every machine stays correct even after a single visit.\n\nTwo things to watch with one appointment:\n\n- Its duration must cover **all three** repairs. It takes the duration from the work type, not the sum of the line items, so set it with a flow.\n- If machine 3 can't be fixed, mark that line item Cannot Complete and add a new appointment to it. The other two stay closed.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=fs_appointment_guidelines.htm&type=0",
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_wo.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-08",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "The technician arrives, but a part is missing and a second visit is needed. How do you design this?",
+    "answer": "**Don't** reschedule the first appointment. That hides the fact that someone drove there, and first-time fix numbers become wrong.\n\nThe design:\n\n1. The technician sets the appointment to **Cannot Complete** and picks a reason: missing part, no access, wrong skill.\n2. A mobile flow asks for the part and creates a **product request** on the same work order.\n3. The flow creates a **second appointment** on the same work order. Earliest Start is set to when the part should arrive.\n4. If possible, prefer the same technician, through a preferred resource objective.\n5. The work order stays open, as On Hold, until the last visit is finished.\n6. The customer gets a message with the new window.\n\nWhat the business gains:\n\n- First-time fix rate: work orders finished with one appointment.\n- The top reasons for return visits. If \"missing part\" is first, van stock is the real problem.\n\nIf the technician is offline, the flow's record changes wait until they are connected again. So the dispatcher may see the request later.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_appointments.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.mfs_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-09",
+    "cloud": "service-cloud",
+    "topic": "Work Orders & Service Appointments",
+    "level": "trick",
+    "role": "qa",
+    "question": "A technician forgot to finish a job on Friday and corrected Actual End on Monday. Payroll still shows a 65-hour job. Why?",
+    "answer": "Salesforce fills in **Actual Duration only the first time** Actual Start and Actual End get values. If someone corrects the times later, Actual Duration **isn't calculated again**.\n\nSo the appointment has the right start and end, but still the old duration.\n\nFixes:\n\n1. Correct the wrong records by updating Actual Duration directly.\n2. Add a before-save flow: when Actual Start or Actual End changes, recalculate the duration, in the unit set in Duration Type.\n3. Warn the technician if a job is still open at the end of the shift, or if the duration is over 12 hours.\n\nI'd also ask why payroll uses this field. **Time sheets** are made for paid hours. The appointment's actual times measure the job and don't include travel or breaks.\n\nAs a test case: enter both times, change one, and check the duration. Most test plans check only the first save.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/object-reference/references/standard-objects/object-serviceappointment.html",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=fs_appointment_fields.htm"
+    ]
+  },
+  {
+    "id": "fsl-10",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a multi-day service appointment, and how do you set it up?",
+    "answer": "It's one appointment that is longer than a working day, such as a 40-hour installation. The scheduler spreads the hours over the technician's working days. A 40-hour job for someone who works 8 hours a day covers 5 working days.\n\nSet-up:\n\n1. In the Field Service app, go to Field Service Settings, Scheduling, General Logic, and choose the **Is MultiDay** field.\n2. Add that field to the service appointment page.\n3. Give dispatchers the **Longterm View** custom permission, so they can see up to 6 months on the Gantt.\n4. Tick Is MultiDay on the long appointments. A flow can do it when the duration is over 8 hours.\n\nWithout the tick, a 40-hour appointment finds no candidates, because nobody has 40 free hours in one shift.\n\nMain limits: 8 weeks at most, and automatic scheduling only looks 30 days ahead.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.pfs_multiday.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.fs_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-11",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a service crew, and how does the scheduler choose between a crew and one technician?",
+    "answer": "A crew is a team scheduled as **one unit**, such as a three-person roofing team.\n\nTo set one up, create the Service Crew, add technicians as members with start and end dates, and create a service resource of type **Crew**. The crew then has its own row on the Gantt.\n\n**Minimum Crew Size** on the work order or line item decides who is considered:\n\n| Minimum Crew Size | Candidates |\n| --- | --- |\n| Blank or 0 | Single technicians only |\n| 1 or more | Crews only |\n\nIt usually comes from the work type. **Recommended Crew Size** is only information. The scheduler ignores it.\n\nWhile someone is an active crew member, they aren't offered individual jobs. A person can be in several crews if the dates don't overlap, and a crew can't be a member of another crew.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.pfs_service_crews_considerations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_create_crews.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-12",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "A job needs several people, several days, or both. How do you choose between a crew, multi-day, separate appointments, complex work and a bundle?",
+    "answer": "| Need | Use |\n| --- | --- |\n| The same team works together all the time | **Crew** |\n| One person or crew, longer than a day | **Multi-day** appointment |\n| Two people for one job, only sometimes | **Separate appointments** on the same work order |\n| Visits must happen in order or start together | **Complex work** (dependencies) |\n| Many tiny jobs at one place for one person | **Bundle** |\n\nWhat can be combined:\n\n| Combination | Works? |\n| --- | --- |\n| Crew and multi-day | Yes |\n| Bundle and multi-day | Yes |\n| Multi-day and complex work | **No** |\n| Bundle and complex work | **No** |\n\nI ask two questions first: do these people always work together, and does the order matter? The answers usually decide it.\n\nIf a job needs both order **and** many days, I split it into phases and control the order with dates and automation, not with dependencies.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work_considerations.htm&language=en_US&type=0",
+      "https://help.salesforce.com/s/articleView?id=fs_set_up_bundling_limitations.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_multiday.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-13",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design this elevator installation: four installers for three weeks, an electrician for two days near the end, then a government inspector. How do you model it?",
+    "answer": "**The trap:** it needs many days **and** a fixed order. Multi-day appointments and dependencies aren't supported together, so I don't link them.\n\n**Records**\n\n| Phase (line item) | Appointment | Who |\n| --- | --- | --- |\n| 1. Mechanical installation | One multi-day, 15 working days | Crew, minimum size 4 |\n| 2. Electrical | One multi-day, 2 days | Electrician skill |\n| 3. Test and handover | Half a day | Lead installer |\n| 4. Inspection | 2 hours | External inspector |\n\n**Keeping the order without dependencies**\n\n1. When phase 1 is scheduled, a flow sets Earliest Start of phase 2 to the end of phase 1, and moves the due date.\n2. If phase 1 moves, the flow updates the later phases. If one is already booked, it alerts the project coordinator and doesn't move it silently.\n3. Phase 4 depends on an outside date, so a person confirms it.\n\n**Limits I checked**\n\n- 8 weeks is the maximum for one multi-day appointment, so 3 weeks fits.\n- Automatic scheduling looks 30 days ahead. If the project is booked months early, dispatchers place it by hand in the long-term view.\n- The crew's membership dates must cover the whole job.\n- Multi-day appointments ignore customer visiting hours. If the building only allows work until 15:00, set that through the crew's working hours.\n\n**For the customer**, the work order shows one project with four phases, not four unrelated visits. If the company runs many projects like this, I'd plan them in a project tool and send only the field visits to Field Service.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work_considerations.htm&language=en_US&type=0",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_multiday.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.fs_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-14",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "trick",
+    "role": "administrator",
+    "question": "A dispatcher adds a second technician to an appointment as another Assigned Resource. The next day that technician is booked somewhere else at the same time. Why?",
+    "answer": "Salesforce lets you add several Assigned Resources, but scheduling uses only the **first one created**. For the second technician:\n\n- The Gantt doesn't show the job on their row.\n- The scheduler thinks they are free and books them again.\n- Optimisation ignores them.\n\nSo the record looks right, and the calendar is wrong.\n\nWhat to do instead:\n\n| Case | Solution |\n| --- | --- |\n| They always work together | A **crew** |\n| Two people, this time only | **Two appointments** on the same work order |\n| They must start together | Two appointments with a **Same Start** dependency |\n\nTo stop it happening again, add a validation rule or flow that blocks a second Assigned Resource on an appointment, and give dispatchers an \"Add second technician\" button that creates the second appointment.\n\nThen run a report on appointments with more than one Assigned Resource to find jobs already at risk.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000383197&type=1",
+      "https://help.salesforce.com/s/articleView?id=service.fs_create_appointments.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-15",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What dependency types does complex work offer? Give a real example of each.",
+    "answer": "| Dependency | Example |\n| --- | --- |\n| **Same Start** | A crane driver and a rigger must begin together |\n| **Start After Finish** | Painting starts after plastering, on any later day |\n| **Start After Finish and Same Day** | Shut down the machine, then service it that day |\n| **Immediately Follow** | Fit the part, then test it: same technician, no gap |\n\nBoth Start After Finish types can also ask for the **same resource**.\n\nHow scheduling treats a chain:\n\n- With Enhanced Scheduling and Optimization, a chain is **all or none**. If one appointment can't be placed, none are.\n- The largest chain it schedules is **five** appointments. You can build longer ones, but dispatchers must place them by hand.\n- One canceled appointment can block the whole chain until you remove its dependency.\n\nEach dependency makes a solution harder to find. Use one only when the order is a real rule, not a preference.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work_considerations.htm&language=en_US&type=0"
+    ]
+  },
+  {
+    "id": "fsl-16",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "expert",
+    "role": "architect",
+    "question": "A solar company links 8 appointments in one chain: survey, permit, scaffolding, panels, electrics, inspection, scaffolding removal and handover. Most jobs never get scheduled. How do you fix it?",
+    "answer": "**Why it fails**\n\n- Automatic scheduling supports chains of up to **five** appointments. This one has eight.\n- Scheduling is **all or none**. One missing electrician stops the whole job.\n- The permit takes weeks and nobody controls it, yet it sits in the middle of the chain. The 30-day search can't see past it.\n\n**The redesign: split where the business really waits**\n\n| Stage | Appointments | Starts when |\n| --- | --- | --- |\n| 1. Survey | Survey | The deal is won |\n| 2. Permit | None, it's a status or task | The survey is done |\n| 3. Build | Scaffolding, panels, electrics (chain of 3) | The permit is approved |\n| 4. Sign-off | Inspection | The electrics are completed |\n| 5. Close | Removal, handover (chain of 2) | The inspection is passed |\n\nA flow creates the next stage's appointments only when the previous one is finished.\n\n**What improves**\n\n- Short chains are found quickly.\n- Nobody is booked for work that can't start yet.\n- A failed inspection doesn't break eight appointments.\n\n**The trade-off:** the customer can't get all dates on day one. I'd give expected weeks from the work order and confirm each stage. That's more honest than a date that depends on a permit.\n\nIf \"panels\" takes three days, it can't be both multi-day and in a chain. Then I'd replace that dependency with a flow that sets Earliest Start.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work_considerations.htm&language=en_US&type=0",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_enhanced_available_limits.htm&language=en_US"
+    ]
+  },
+  {
+    "id": "fsl-17",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "What are the limits of multi-day appointments, crews and complex work?",
+    "answer": "**Multi-day**\n\n- At most 8 weeks (56 calendar days).\n- Automatic scheduling searches 30 days ahead.\n- No customer visiting hours, no capacity-based resources, no predictive travel.\n- Can't be part of a dependency chain.\n- The Emergency action doesn't support it.\n- Without Enhanced Scheduling and Optimization, you schedule one at a time, not in bulk.\n\n**Crews**\n\n- Only active technicians can be members, and memberships can't overlap.\n- Minimum crew size goes up to 100.\n- A crew can't be capacity-based.\n- The scheduler uses the crew's own absences and efficiency, not those of its members.\n- Members get no notifications about the crew's assignments.\n\n**Complex work**\n\n- Up to 5 appointments in a chain for automatic scheduling.\n- All or none.\n- No bundles in a chain.\n- With the enhanced engine, a shared resource must be a member of every territory in the chain.\n\nIn an interview, name two or three and say how each one changed a design. That's stronger than a list.",
+    "origin": "ai",
+    "unconfirmed": "Winter '27 release notes list new features for booking and optimising multi-day appointments. The details could not be read, so some multi-day limits may now be lighter. Check the current limits page.",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_enhanced_available_limits.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_service_crews_considerations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.pfs_emergency.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-18",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Two of three crew members are on holiday, and their absences are in Salesforce. The scheduler still gives the crew a full week of jobs. Why?",
+    "answer": "For a crew, the scheduler looks only at absences on the **crew's own** service resource. Absences on the members' records **aren't considered**.\n\nMembers also don't get notifications about the crew's jobs, so nobody notices until Monday morning.\n\nFixes, from quick to complete:\n\n1. **Now:** add an absence to the crew's service resource for that week and reschedule its jobs.\n2. **Better:** end the absent members' crew membership for those dates and add replacements. The crew size is then correct, and the Minimum Crew Size rule can do its job.\n3. **Automatic:** when an absence is approved, a flow checks whether the person is in a crew on those dates. If the crew falls below its minimum, it alerts the dispatcher or creates a crew absence.\n\nI'd choose the alert first. A person may find a replacement, and an automatic crew absence would cancel a full week of work.\n\nThis is a good question to raise in a workshop, because planners assume Salesforce already does it.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.pfs_service_crews_considerations.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-19",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "trick",
+    "role": "consultant",
+    "question": "A job has a duration of 40 hours. You assign a crew of four. Does Salesforce finish it in 10 hours?",
+    "answer": "No. It still takes **40 hours** on the calendar. Salesforce doesn't divide the duration by the number of people. For a crew that works 8 hours a day, that's 5 working days.\n\nThe only thing that changes the length is **Efficiency**:\n\n```text\nTime needed = Duration / Efficiency\n```\n\nFor a crew it uses the efficiency on the **crew's** service resource, and ignores the members' values. With an efficiency of 2, the job takes 20 hours, or two and a half days.\n\nSo decide what Duration means in your org and write it down:\n\n- **Elapsed time** (best for scheduling): \"a crew of four needs 10 hours\". Put 10 on the work type.\n- **Labour hours** (common in quotes): \"40 hours of work\". Convert it first, for example 40 divided by 4.\n\nMany projects load labour hours from the ERP straight into Duration. Then every crew job is four times too long, and the business thinks it has no capacity.\n\nI don't use efficiency to fix this. It should show how fast a crew is, not how many people are in it.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.pfs_efficiency.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_service_crews_considerations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000395108&type=1"
+    ]
+  },
+  {
+    "id": "fsl-20",
+    "cloud": "service-cloud",
+    "topic": "Multi-Day, Crews & Complex Work",
+    "level": "intermediate",
+    "role": "qa",
+    "question": "How do you test a new set-up for crews and multi-day jobs?",
+    "answer": "Scheduling depends on data, so I build a small world where I already know the right answer: one territory, two crews, three technicians and simple working hours.\n\n**Multi-day**\n\n- A 40-hour job starting on Monday, and one starting on Thursday, so it crosses a weekend.\n- A public holiday in the middle.\n- A job that ends in the week the clocks change.\n- 8 weeks, and one day more.\n\n**Crews**\n\n- Minimum Crew Size blank, 1, 3 and larger than any crew.\n- A membership that ends during the job.\n- An absence on a member, then on the crew. The results differ.\n\n**Dependencies**\n\n- A chain of 5 and a chain of 6.\n- Cancel one appointment in the middle.\n- Remove the only person with a skill, and check that **none** of the chain is scheduled.\n\n**People**\n\n- Dispatchers can see the job in the long-term view.\n- Each crew member sees it in the mobile app.\n\nI check three things each time: the scheduled end, who was chosen, and the **reason** others were not. I run the same set again after each Salesforce release, because the scheduling engine changes.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.pfs_multiday.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=pfs_complex_work_considerations.htm&language=en_US&type=0"
+    ]
+  },
+  {
+    "id": "fsl-21",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "Which Field Service limits should you know before you design a solution?",
+    "answer": "| Area | Limit |\n| --- | --- |\n| Appointments per resource per day | 200, and a bundle counts as one |\n| Skills per resource | 250 with the enhanced engine, 100 without |\n| Territory memberships per resource | 100 in the same period |\n| Work orders in one hierarchy | 10,000 |\n| Work orders and line items per maintenance plan run | 2,600 |\n| Work steps per work order (mobile) | 1,000 |\n\n**One optimisation request, enhanced engine**\n\n| Item | Standard | With dynamic scaling |\n| --- | --- | --- |\n| Appointments | 5,000 | 50,000 |\n| Resources | 500 | 1,000 |\n| Territories | 100 | 1,000 |\n| Days | 30 | 30 |\n\nSalesforce also **recommends** about 50 resources and 1,000 appointments per day in one territory, and no more than 20 qualified people for one appointment.\n\nThe recommendations matter more than the hard limits. A territory with 400 technicians is allowed, but it will be slow for dispatchers and for scheduling.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_enhanced_available_limits.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_territory_guidelines.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-22",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "expert",
+    "role": "architect",
+    "question": "A storm hits a power company. In two hours, 3,000 emergency jobs arrive on top of a full schedule. How should the system handle it?",
+    "answer": "The normal process is made for a few emergencies a day. The Emergency action handles one job at a time and shows up to 25 candidates, so it can't handle 3,000. I'd design a **storm mode** before the storm.\n\n**1. Reduce the number of jobs**\n\nThousands of reports may come from a few hundred faults. Group cases by network section, and create one work order per **fault**, not per call.\n\n**2. Protect the system**\n\n- Accept reports through an event queue and create records in batches.\n- Turn off slow automation that isn't needed, such as surveys.\n\n**3. Free the capacity**\n\n- Unschedule planned maintenance for the affected territories and tell those customers.\n- Bring in technicians from other regions with **relocation** memberships that have an end date.\n\n**4. Schedule with a storm policy**\n\n- Hard rules: safety skills and availability only.\n- Objectives: priority first, then travel. Hospitals before homes.\n- Optimise by territory and stay under 5,000 appointments per request.\n- Dispatch only the next one or two jobs to each crew, because the plan changes every hour.\n\n**5. Tell people**\n\nSend area updates from the fault record, not from each appointment.\n\n**6. Go back to normal**\n\nEnd the relocations, switch back to the standard policy and reschedule the maintenance.\n\nI'd test it with a full copy sandbox and 3,000 generated jobs. A storm plan that was never tested isn't a plan.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.pfs_emergency.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_enhanced_available_limits.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_territory_guidelines.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-23",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Five technicians from Leeds must work in Manchester for two weeks. A colleague wants to change their primary territory. What do you do?",
+    "answer": "Don't change or delete the primary membership. Deleting it leaves the technicians' future appointments **without anyone assigned**.\n\nUse a **relocation** membership:\n\n1. On each service resource, add a territory membership for Manchester with type **Relocation**.\n2. Set a start and an end date, midnight to midnight, for the two weeks.\n3. Set the address on the membership to the hotel, so travel time starts from the right place.\n4. Move the Leeds jobs already booked for those two weeks.\n\nDuring that time, relocation acts as their primary territory. Afterwards they return to Leeds without any clean-up.\n\n| Type | Meaning |\n| --- | --- |\n| Primary | Where they normally work |\n| Secondary | Other places they may help |\n| Relocation | Temporarily moved, replaces primary |\n\nMembership times use the **member's** time zone. If the two territories are in different time zones, check that the start and end are still midnight.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.fs_territory_guidelines.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_create_resources.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-24",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "expert",
+    "role": "architect",
+    "question": "An elevator company has one maintenance plan with 1,800 elevators. Each needs a monthly check and a yearly safety test. Work order generation fails. Why, and what is the right design?",
+    "answer": "One generation run can create at most **2,600 work orders and line items together**. With two maintenance work rules on each asset, the practical maximum is under 1,300 assets. This plan has 1,800.\n\nWith work rules, exceeding the limit gives an error and creates **nothing**. With frequency only and automatic generation, it creates 2,600 and posts a Chatter message. Then some elevators have no visit, which is worse, because it looks like it worked.\n\n**The design**\n\n1. **Split the plan** by customer, contract or region, with a few hundred assets in each. That also fits how contracts end and renew.\n2. **Shorten the generation timeframe**, for example one month at a time instead of a year.\n3. **Handle the overlap.** In the month of the yearly test, the monthly check isn't needed. Give the yearly rule the higher priority so only one work order is created.\n4. **Spread the dates.** If all 1,800 start on 1 January, every month has one impossible week. Use different start dates.\n\n**The control**\n\nEach month, compare active elevators with elevators that have a work order for the period. For a legal safety test, a missing visit is a risk to people, so I'd send the exceptions to a named owner.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.fs_generate_work_orders_plan.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_troubleshooting_work_order_generation.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.fs_multiple_maintenance_schedule_guidelines.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-25",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A building has 25 small jobs of 10 minutes each: lamps, locks and filters. The dispatcher drags each one by hand. How do you improve this?",
+    "answer": "Use **appointment bundling**. Several small appointments become one bundle that is scheduled as a single visit. The original appointments stay as members, so each customer and asset keeps its own record.\n\n1. Create a **bundle policy**: same building, same territory, same due week, and a maximum number or duration.\n2. Choose automatic bundling for everyday jobs. Dispatchers can still bundle by hand.\n3. Decide how the duration adds up. Travel and set-up happen once, so 25 jobs of 10 minutes may need 3 hours, not more than 4.\n4. Decide what happens when one job can't be done. That member goes back to the list, and the rest are completed.\n\nLimits to know:\n\n- Members must be in the same service territory, in the same time zone.\n- A bundle can't be part of a dependency chain.\n- Appointments that are pinned can't be bundled by hand.\n\nBundling helps with many small jobs for **one technician**. If the work needs several people or a fixed order, it's the wrong tool.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_set_up_bundling.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=fs_set_up_bundling_limitations.htm&type=5&language=en_US"
+    ]
+  },
+  {
+    "id": "fsl-26",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company has 100 employed technicians and 30 contractor firms. The firms won't share their staff calendars. How do you schedule both together?",
+    "answer": "Model the two groups differently, because you know different things about them.\n\n| | Employee | Contractor firm |\n| --- | --- | --- |\n| Service resource | One per person | One per firm, **capacity-based** |\n| What you know | Exact hours and location | \"We can take 40 hours a week\" |\n| Scheduler checks | Free time, travel, skills | Remaining capacity, territory, skills |\n| Who picks the person | Salesforce | The firm |\n\n**Scheduling rule.** Use employees first, then contractors. A service objective such as resource priority does this, so contractors fill in only when needed.\n\n**Contractor access.** Give each firm an Experience Cloud site with only its own jobs: accept, reject, assign a person, and add photos and the result. Keep sharing private, so one firm never sees another's work.\n\n**When a firm says no.** A flow returns the job to the scheduler and excludes that firm. If nobody answers in 4 hours, it does the same.\n\n**Limits of capacity-based resources**\n\n- They can't take **multi-day** appointments.\n- They can't be crews.\n- Fix Overlaps doesn't support them.\n\nSo long projects for a contractor are split into daily or weekly appointments, or managed as one work order that the firm plans itself.\n\nI'd ask the business who owns quality. If the customer complains, they call the company, not the contractor, so photos and sign-off are required before payment.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.fs_define_resource_capacity.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_multiday.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_scheduling_services.htm&type=5"
+    ]
+  },
+  {
+    "id": "fsl-27",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "expert",
+    "role": "developer",
+    "question": "Your booking portal worked for years. After Enhanced Scheduling and Optimization was turned on, it fails with \"You have uncommitted work pending\". What changed, and how do you fix it?",
+    "answer": "With the enhanced engine, every scheduling call makes a **callout**. Apex doesn't allow a callout after an insert or update in the same transaction. The old code created the work order and then asked for slots in one method.\n\nThe fix is to **split the transactions**. The portal makes two calls:\n\n```apex\n// Call 1: saves data only\n@AuraEnabled\npublic static Id createJob(Id accountId, Id workTypeId) {\n    WorkOrder wo = new WorkOrder(AccountId = accountId, WorkTypeId = workTypeId);\n    insert wo;\n    return [SELECT Id FROM ServiceAppointment WHERE ParentRecordId = :wo.Id LIMIT 1].Id;\n}\n\n// Call 2: callout only\n@AuraEnabled\npublic static List<Datetime> findSlots(Id appointmentId, Id policyId, Id hoursId) {\n    TimeZone tz = TimeZone.getTimeZone('America/Chicago');\n    List<Datetime> starts = new List<Datetime>();\n    for (FSL.AppointmentBookingSlot s : FSL.AppointmentBookingService.getSlots(\n            appointmentId, policyId, hoursId, tz, false)) {\n        starts.add(s.Interval.Start);\n    }\n    return starts;\n}\n```\n\nBooking works the same way: save the arrival window in one call, then call `FSL.ScheduleService.schedule` in the next. In back-end code, use a Queueable that implements `Database.AllowsCallouts`.\n\nTwo more points:\n\n- `schedule` handles **one appointment per call**. Use a batch job for many.\n- If the customer leaves between the two calls, an empty work order stays behind. Clean up old ones every night.\n\nCheck triggers and flows too. An update that runs before the callout causes the same error, even if your method has no DML.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000396257&type=1",
+      "https://developer.salesforce.com/docs/service/field-service-dev/guide/apex-class-fsl-scheduleservice.html",
+      "https://developer.salesforce.com/docs/service/field-service-dev/guide/apex-class-fsl-appointmentbookingservice.html"
+    ]
+  },
+  {
+    "id": "fsl-28",
+    "cloud": "service-cloud",
+    "topic": "Field Service Scenarios & Limits",
+    "level": "expert",
+    "role": "architect",
+    "question": "Technicians work in tunnels for a full shift without a signal. How do you design the mobile app so nothing is missing or lost?",
+    "answer": "**Before the shift: get the data on the phone**\n\n- The app loads (\"primes\") appointments and related records for offline use. The default is 45 days back and 45 days ahead. I'd shorten it, for example 2 days back and 7 ahead, so it finishes quickly.\n- Priming follows related records only **two levels** deep. If a step needs something further away, such as the asset's parent location, copy that value onto the work order.\n- Technicians must let it finish **before** they lose the signal, with the app open. This is most important on iPhones.\n\n**During the shift: design for offline**\n\n- In mobile flows, put record changes at the **end**. They are saved on the phone and run only when the connection returns.\n- Never make a step wait for a server answer. A live stock check will fail in a tunnel.\n- Give each photo a clear name and warn about its size.\n\n**After the shift: sync safely**\n\n- The app sends the changes and warns about conflicts. Reduce them by separating ownership: the dispatcher owns scheduled times, the technician owns actual times and results.\n- The final service report PDF is made only online. Offline, the customer signs a preview.\n- Validation rules run late, at sync. A rule that rejects the record after 8 hours is a serious problem, so check the same rules in the mobile flow.\n\n**What I'd measure:** jobs still not synced after 12 hours, and sync errors by type.\n\nI'd test with a phone in flight mode for a whole shift. An office test with good Wi-Fi proves nothing.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.mfs_limits.htm&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mfs_offline_parent.htm",
+      "https://trailhead.salesforce.com/content/learn/modules/field-service-mobile/set-up-a-mobile-worker"
+    ]
+  }
+]

@@ -1,0 +1,580 @@
+[
+  {
+    "id": "reports-01",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are the four report formats, and when do you use each one?",
+    "answer": "| Format | What it looks like | Use it for |\n| --- | --- | --- |\n| Tabular | A plain list of rows, no groups | A call list or a quick export |\n| Summary | Rows grouped by up to three fields, with subtotals | Pipeline by stage, cases by agent |\n| Matrix | Groups on rows and on columns | Revenue by region across months |\n| Joined | Up to five blocks side by side, each with its own report type | Open deals and open cases for the same account |\n\nIn Lightning you don't pick the first three from a menu. You start with a list, add a row group and it becomes a summary report, then add a column group and it becomes a matrix report. Joined is a separate choice.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_build_lex.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_joined_format_concepts.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-02",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a report type, and when do you need a custom one?",
+    "answer": "A report type decides which objects and fields a report can use, and how the objects are joined. Every report starts from one.\n\nSalesforce creates **standard** report types for you, such as Accounts, or Accounts with Contacts. Create a **custom** report type when:\n\n- You need parents with **or without** children, such as all accounts, including those with no cases.\n- You need a chain of objects that has no standard type.\n- You want fields from a related object added through a lookup.\n- You want to rename fields, hide the ones nobody uses, or preselect useful columns.\n\nA custom report type stays hidden from ordinary users until you set it to **Deployed**.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=xcloud.reports_enhanced_defining_report_types.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000383026&type=1"
+    ]
+  },
+  {
+    "id": "reports-03",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a bucket column, and when would you use a formula field instead?",
+    "answer": "A bucket column groups values inside one report, with no new field on the object. For example, put Amount into Small, Medium and Large, or put 12 industries into 3 groups.\n\nUse a **bucket** when only this report needs the grouping, or while the business is still deciding the ranges.\n\nUse a **formula field** when several reports, list views or flows need the same grouping, so the rule lives in one place.\n\nLimits: 5 bucket columns per report, 20 buckets in each, and 20 values in each bucket. You can't use a bucket as a dashboard filter.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_bucketing_adding.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-04",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A rep says the opportunity report is missing deals they work on every day. They can open those deals from search. What do you check first?",
+    "answer": "They can open the records, so sharing is fine. The report's filters are hiding them. I check in this order:\n\n1. **Show Me.** \"My opportunities\" returns only deals the rep **owns**. If they are only on the opportunity team, they need \"My team-selling opportunities\" or \"All opportunities\".\n2. **Date range.** The standard date filter may use Close Date for this quarter, which hides later deals.\n3. **Opportunity status.** It may be set to Open or Closed only.\n4. **Other filters**, including any locked by the report's owner.\n5. **Report type.** \"Opportunities with Products\" leaves out deals that have no products.\n\n\"All opportunities\" is safe to use. It still shows only the records that person is allowed to see.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000385141&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.reports_oppforesales_tips.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-05",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Marketing wants a list of accounts that have never had an opportunity. How do you build it?",
+    "answer": "Use a **cross filter**.\n\n1. Create a report with the Accounts report type.\n2. Set Show Me to All Accounts and widen the date range.\n3. In Filters, add a cross filter: **Accounts without Opportunities**.\n\nYou can narrow it with subfilters. \"Accounts without Opportunities where Created Date equals LAST 365 DAYS\" gives accounts with no new deal in the past year.\n\nLimits: 3 cross filters per report, each with up to 5 subfilters.\n\nDon't start from \"Accounts with Opportunities\". That type already removes the accounts you want, so the report would be empty.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_cross_filters_overview.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-06",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Compare a formula field, a row-level formula and a summary formula.",
+    "answer": "|  | Formula field | Row-level formula | Summary formula |\n| --- | --- | --- | --- |\n| Lives on | The object | One report | One report |\n| Calculates | Once per record | Once per report row | Once per group or total |\n| Example | Days since created | Close Date minus Created Date | Win rate by rep |\n| Reusable | Yes, everywhere | No | No |\n| Needs a deployment | Yes | No | No |\n\nMy rule: if the sum works on one row, use a row-level formula. If it needs totals, use a summary formula. If several reports or a flow need it, make a formula field.\n\nLimits to know:\n\n- A report can have **two** row-level formulas. Before Summer '26 the limit was one, so many study guides are out of date.\n- A row-level formula can use up to 5 fields. You can't bucket it or use it in a cross filter.\n- A report can have 5 summary formulas. They need at least one group.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=release-notes.rn_rd_increase_row_level_formulas.htm&release=262&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.reports_formulas_row_level_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_csf_tips.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-07",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The sales director wants the win rate for each rep, by number of deals. How do you build it?",
+    "answer": "1. Use the Opportunities report type, all opportunities, with Close Date in the period.\n2. Group rows by Opportunity Owner.\n3. Add a **summary formula** with a Percent result, shown at the owner level:\n\n```text\nIF(CLOSED:SUM = 0, 0, WON:SUM / CLOSED:SUM)\n```\n\nClosed and Won act as 1 or 0, so their sums are counts. The IF avoids dividing by zero when a rep has no closed deals.\n\nBefore sharing it, I agree two things with the director:\n\n- **What counts as closed.** If reps leave dead deals open, their win rate looks better than it is.\n- **Count or value.** Win rate by value needs the won amount divided by the closed amount, which often tells a different story.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_csf_tips.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-08",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "In a custom report type, what is the difference between \"must have at least one related record\" and \"may or may not have related records\"?",
+    "answer": "- **Must have** works like an inner join. Accounts with no cases disappear.\n- **May or may not have** works like an outer join. Every account appears, and the case columns are blank where there are none.\n\nYou can chain up to four objects. Once one link is \"may or may not\", every link after it must be too.\n\nTwo things people miss:\n\n- With an outer join, a filter on a child field, such as Case Status equals New, removes the parents that have no children. The report then acts like an inner join.\n- Changing the relationship later affects every report already built on that type. Create a new report type instead.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=xcloud.reports_enhanced_defining_report_types.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.reports_manage_report_type.htm&language=en_US"
+    ]
+  },
+  {
+    "id": "reports-09",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "An account manager wants open opportunities and open cases for each account in one report. Why can't a custom report type do it, and what do you use?",
+    "answer": "A custom report type follows one line of objects: A to B to C. Opportunities and Cases are two separate children of Account, so they can't sit in the same chain.\n\nUse a **joined report**:\n\n1. Block 1: Opportunities, filtered to open.\n2. Block 2: Cases, filtered to open.\n3. Group both blocks by Account Name, the field they share.\n4. If needed, add a cross-block formula, such as open cases per open deal.\n\nLimits: 5 blocks, 2,000 records in each block, and up to 3 groupings, using only fields shared by the blocks. Dashboard filters don't work on a joined report widget.\n\nIf managers need this on a dashboard for many accounts, I'd use roll-up fields on Account and a normal summary report.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_unavailable_with_joined_reports.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000386778&type=1"
+    ]
+  },
+  {
+    "id": "reports-10",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you show month-over-month growth in a report, without exporting to Excel?",
+    "answer": "Group won opportunities by Close Date (calendar month), then add a summary formula that uses **PREVGROUPVAL**, with a Percent result:\n\n```text\nIF(PREVGROUPVAL(AMOUNT:SUM, CLOSE_DATE) = 0, 0,\n  (AMOUNT:SUM - PREVGROUPVAL(AMOUNT:SUM, CLOSE_DATE))\n  / PREVGROUPVAL(AMOUNT:SUM, CLOSE_DATE))\n```\n\n- **PREVGROUPVAL** reads the value of an earlier group. A third argument goes back further, up to 12 groups, which gives year over year by month.\n- **PARENTGROUPVAL** reads a higher group or the grand total. Use it for share of total.\n\nWatch out for these:\n\n- The first month has nothing before it, so the function returns null.\n- A month with no records has no group, so the formula compares with the last month that had data.\n- In a matrix report, PARENTGROUPVAL needs a row group and a column group.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.reports_summary_functions_about.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/projects/rd-summary-formulas/rd-compare-groups"
+    ]
+  },
+  {
+    "id": "reports-11",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A case report needs the account's region and the account owner's manager. Neither is on Case. How do you add them without creating formula fields?",
+    "answer": "Use a custom report type and **add fields through lookup**.\n\n1. Create or edit a custom report type with Cases as the main object.\n2. In the layout, add lookup fields: from Account add Region, then from Account to Owner to Manager add the name.\n3. Tick them to appear by default if everyone needs them, then save.\n\nThis is better than formula fields. It uses no space on the object, counts towards no formula limit and keeps the Case page clean.\n\nLimits:\n\n- A report type can reference up to 60 objects. Each one counts, even if you take no fields from it.\n- A report fails if its columns come from more than 20 different objects.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000268240&type=1",
+      "https://help.salesforce.com/s/articleView?id=xcloud.reports_enhanced_defining_report_types.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-12",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A sales manager asks for \"customers we have ignored for 90 days\". How do you turn that into a report?",
+    "answer": "First I agree what \"ignored\" means: no logged call, meeting or email in 90 days, for active customers only.\n\nThen I build it:\n\n1. Accounts report, All Accounts, Type equals Customer.\n2. Cross filter: **Accounts without Activities**.\n3. Subfilter on the cross filter: Date equals LAST 90 DAYS.\n4. Group by Account Owner, so each manager can see who needs to act.\n\nI also raise two risks:\n\n- The report shows what was **logged**. If reps don't log calls, good customers look ignored. Automatic email and calendar capture may matter more than the report.\n- New accounts will appear straight away, so I add a filter: Created Date more than 90 days ago.\n\nI'd show the manager 10 real accounts from the result before anyone relies on it.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_cross_filters_overview.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-13",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "expert",
+    "role": "architect",
+    "question": "Compare reporting snapshots, historical trend reports and field history reports. How do you choose?",
+    "answer": "A normal report shows data as it is **now**. These three show the past in different ways.\n\n|  | Reporting snapshot | Historical trend report | Field history report |\n| --- | --- | --- | --- |\n| Stores | Report results, copied into a custom object | Daily values of a few fields | Each change: old value, new value, who, when |\n| Best for | Monthly totals kept for years | Comparing recent dates, such as this week and last week | Audit: who changed the close date |\n| Main limits | 2,000 rows per run, 100 columns | Last 3 months plus this month, 8 fields | Tracked fields only |\n| Set up by | Source report, target object, mapping, schedule | A setting per object | Turning on tracking per field |\n\nHow I choose:\n\n- Trend of totals over years: **snapshot**.\n- Pipeline changes in the last few weeks: **historical trend report** or Pipeline Inspection.\n- Who changed what: **field history**.\n- Millions of rows or complex trends: **CRM Analytics** or a data warehouse.\n\nNone of them can recover the past, so start capturing before the business needs it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.data_about_analytic_snap.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_historical_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-14",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "trick",
+    "role": "administrator",
+    "question": "A weekly reporting snapshot of open cases worked for a year. Now the trend chart is flat at 2,000, though the team has far more open cases. What happened?",
+    "answer": "A snapshot can insert only **2,000 rows per run**. The source report lists one row per case, so once open cases passed 2,000 the extra rows were not saved. The flat line is the limit, not the business.\n\nThe fix is to store totals, not cases:\n\n1. Change the source to a **summary** report, grouped by team and priority.\n2. In the snapshot, choose the grouping level to save, and map the group names and the record count.\n3. Each run now writes a few dozen rows, not thousands.\n\nThe missing weeks can't be recovered from the snapshot. I'd tell the managers which dates are wrong. If they need them, I'd rebuild open counts from the created and closed dates, and say that cases closed and reopened make it an estimate.\n\nThe lesson is to check a snapshot's row count and its run history, not only the chart.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.data_about_analytic_snap.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-15",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "trick",
+    "role": "qa",
+    "question": "A report on opportunities with contact roles says there are 480 deals. The list view shows 300. Both use the same filters. Which is right?",
+    "answer": "Both, but they count different things. The report has one row for each **contact role**, so a deal with three contacts appears three times. Its record count is a count of rows.\n\nTo get the number of deals, open the menu on the Opportunity Name column and choose **Show Unique Count**.\n\nGood to know:\n\n- A report can have up to 3 unique counts.\n- A blank value counts as one unique value.\n- Two deals with the same name count as one, so use the Opportunity ID column if names repeat.\n- Lightning table widgets on a dashboard don't support unique counts.\n\nThere is a second difference to test. This report leaves out deals with no contact role, so even the unique count can be lower than 300.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=reports_count_unique_values.htm&language=en_US"
+    ]
+  },
+  {
+    "id": "reports-16",
+    "cloud": "platform-core",
+    "topic": "Building Reports",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Finance exports a multi-currency opportunity report to Excel. The Excel total doesn't match the total in Salesforce. Is the report wrong?",
+    "answer": "No. The Amount column shows each deal in its **own currency**. Salesforce converts before it adds up. Excel adds the raw numbers, so 100 euros plus 100 yen becomes 200.\n\nThe fix is to add the **Amount (converted)** column and total that one in Excel.\n\nTwo more causes of a mismatch:\n\n- **Viewer's currency.** Totals use the currency chosen in the report, which starts as each person's own currency. Two people can see different totals for the same data.\n- **Dated exchange rates.** With advanced currency management, opportunity reports use the rate for the close date. Currency fields on other objects use the current fixed rate, so an opportunity report and a custom object report may not agree.\n\nI'd agree one reporting currency and one rate source with Finance, and write both in the report description.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000382314&type=1",
+      "https://help.salesforce.com/s/articleView?id=sales.administration_about_advanced_currency_management.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-17",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How does a dashboard relate to reports? What can you put on one?",
+    "answer": "A dashboard shows results from **source reports**. Each chart, table or metric reads one report. The dashboard has no data of its own, so if the report's filters are wrong, the dashboard is wrong.\n\nIn Lightning, one dashboard can have up to 25 widgets, including at most:\n\n- 20 charts and tables\n- 3 images\n- 25 rich text widgets\n\nIt can also have up to 5 filters.\n\nThe numbers are saved from the last refresh, not live. The time of that refresh is shown on the dashboard, and people can refresh it once a minute.\n\nKeep source reports in a folder the dashboard's running user can open, or the widget shows an error.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.improving_dashboard_performance.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-18",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How do you choose the right chart for a dashboard?",
+    "answer": "Start from the question the viewer is asking.\n\n| Question | Chart |\n| --- | --- |\n| How many right now? | Metric |\n| Are we on target? | Gauge |\n| Who or what is biggest? | Horizontal bar, sorted |\n| How is it changing? | Line |\n| Where do deals drop out? | Funnel |\n| What makes up the total? | Stacked bar, or a donut with 5 slices or fewer |\n| Which records need action? | Table |\n\nHabits that help:\n\n- Give each widget a title that says what it shows, such as \"Open cases older than 7 days\".\n- Use the same colour for the same thing across the dashboard.\n- Put the most important number at the top left.\n- Remove any chart that wouldn't change what someone does.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboards_components_edit_lex.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-19",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a dashboard's running user?",
+    "answer": "The running user is the person whose access decides what data the dashboard shows. In Lightning the setting is **View Dashboard As**:\n\n- **Me** or **Another person:** everyone sees the data that one person can see.\n- **The dashboard viewer:** each person sees only their own data. This is a **dynamic dashboard**.\n\nWhy it matters: if the running user is a system administrator, anyone who can open the folder sees company-wide totals, even for records they can't open.\n\nIf the running user is deactivated, the dashboard stops working. Pick someone stable with the right level of access, and check this when people leave.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboards_dynamic_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboards_schedule_refresh.htm&language=en_US"
+    ]
+  },
+  {
+    "id": "reports-20",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Compare a standard dashboard with a dynamic dashboard. What do you give up with a dynamic one?",
+    "answer": "|  | Standard | Dynamic |\n| --- | --- | --- |\n| Data shown | What the running user can see | What each viewer can see |\n| Good for | Company targets, team leaderboards | \"My pipeline\", \"My cases\" for many people |\n| Scheduled refresh | Yes | No, refresh by hand |\n| Subscribe by email | Yes | No |\n| Number allowed | No special limit | Enterprise 5, Unlimited and Performance 10, Developer 3 |\n\nA dynamic dashboard replaces dozens of copies, one for each manager. But it can't be emailed on a schedule, and the limit is small.\n\nA deleted dynamic dashboard still counts towards the limit until it leaves the Recycle Bin.\n\nA leaderboard should not be dynamic. Each rep would see only themselves.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboards_dynamic_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.dashboards_subscribe_lex.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-21",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "An Enterprise org has used all 5 dynamic dashboards, and 8 departments want their own \"my numbers\" view. What do you do?",
+    "answer": "I look at what is really different between the requests before asking for more.\n\n1. **Combine.** A dynamic dashboard adapts to the viewer. One \"My Sales\" dashboard with filters for region and product can serve several departments.\n2. **Check the five in use.** Look for copies, and for deleted ones still in the Recycle Bin, which count towards the limit.\n3. **Use other tools for personal numbers.** A report filtered to \"My cases\" already changes for each user. A report chart on the Home page or a list view may be enough.\n4. **Use standard dashboards** where people are allowed to see team totals, with a filter for team.\n5. **Then talk to Salesforce** about a higher limit. The limit depends on the edition, and you can't change it in Setup.\n\nI wouldn't create one standard dashboard per person. That becomes hundreds of copies that nobody maintains.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboards_dynamic_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000387279&type=1"
+    ]
+  },
+  {
+    "id": "reports-22",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "intermediate",
+    "role": "qa",
+    "question": "The dashboard says 412 open cases. A manager clicks through to the source report and sees 388. Why?",
+    "answer": "The two numbers were produced at different times or for different people. I check:\n\n1. **Last refresh.** The dashboard shows saved results. The report runs now.\n2. **Running user.** The dashboard may run as an administrator. The report runs as the **manager**, who can see fewer cases. This is the most common cause.\n3. **Dashboard filter.** A filter may be applied on the dashboard and not in the report they opened.\n4. **Report edited.** Someone may have changed the source report's filters since the last refresh.\n5. **Group limit.** A widget works with up to 1,000 groups. If the report has more, the widget's total covers only the first 1,000.\n\nTo prove it, I refresh the dashboard, open the report as the running user and compare again. If they match, the difference is access, and the choice is whether the dashboard should be dynamic.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_reports_dashboards_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.improving_dashboard_performance.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-23",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "You add an Owner filter to a dashboard that shows both cases and opportunities, but the field isn't offered. Why, and what can you do?",
+    "answer": "The filter list offers only fields that can filter **every** widget. Salesforce matches \"equivalent\" fields, meaning fields that come from the same object. It has a specific rule here: Case Owner and Lead Owner can't be used when another widget uses a different report type.\n\nOptions:\n\n1. **Split it** into a case dashboard and an opportunity dashboard, each with its own owner filter.\n2. **Filter on something shared**, such as Account fields or the owner's role, if both reports include it.\n3. **Use a dynamic dashboard** if people only want their own numbers. Then no owner filter is needed.\n4. **Add the same lookup to User** on both objects and use it in both reports, if this is a long-term need.\n\nOther filter limits: 5 filters per dashboard and 50 values per filter. You can't filter on bucket columns or summary formulas, and filters don't apply to joined report widgets.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboard_filters_editing.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboard_filters_overview.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-24",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "expert",
+    "role": "administrator",
+    "question": "The service dashboard has 20 widgets and takes minutes to refresh every morning. How do you speed it up?",
+    "answer": "A dashboard is as slow as its source reports, so I work there first.\n\n1. **Find the slow ones.** Run each source report alone and time it.\n2. **Fix their filters.** Use a fixed date range, \"equals\" in place of \"contains\", and indexed fields. Remove unused columns and hide detail rows.\n3. **Share source reports.** Several widgets can use one report. But widgets with different groupings make the same report run again, so keep groupings the same where possible.\n4. **Remove widgets nobody uses.** Twenty is usually two dashboards for two audiences.\n5. **Limit dashboard filters.** Each filter choice can run the reports again.\n6. **Refresh before work starts.** Use a schedule or a subscription, so people open results that are ready. This needs a standard dashboard, not a dynamic one.\n\nIf the slow report reads millions of rows for a total, I store the total: a nightly snapshot, a roll-up, or CRM Analytics.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.improving_dashboard_performance.htm&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=improving_report_performance.htm&language=en_us"
+    ]
+  },
+  {
+    "id": "reports-25",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "expert",
+    "role": "consultant",
+    "question": "The new VP of Sales asks for \"a dashboard with everything on it\". How do you handle the request?",
+    "answer": "I don't start with charts. I ask what decisions the VP makes each week and which meeting the dashboard is for.\n\n1. **Find the questions.** For example: will we hit the quarter, where is the risk, and who needs help?\n2. **Agree definitions.** What counts as pipeline? Which date? Which currency? Most arguments about dashboards are about definitions.\n3. **Choose a few measures.** Forecast against target, coverage, deals that slipped, win rate and new pipeline are enough to start.\n4. **Check the data.** If close dates are out of date, a forecast chart will look exact and be wrong. I show the VP the data problems early.\n5. **Build a first version in days**, use it in a real meeting, then change it.\n6. **Split by audience.** One view for the VP, one dynamic view for managers and reps.\n\nI also name an owner for each measure and agree a review after one quarter to remove what nobody used.\n\nThe point to make in an interview: a good dashboard changes what people do in the meeting.",
+    "origin": "ai",
+    "scenario": true
+  },
+  {
+    "id": "reports-26",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Each of 12 regional managers wants a Monday email of the dashboard with only their region's data. You have one dynamic dashboard. Can you subscribe them to it?",
+    "answer": "No. **Dynamic dashboards can't be subscribed to or scheduled.** And if you subscribe them to a standard dashboard, all 12 receive the running user's data, not their own.\n\nOptions, simplest first:\n\n1. **Email a report, not a dashboard.** Each manager subscribes to the same \"My team's\" report and runs it as themselves, so each email has their own data.\n2. **A Monday reminder with a link** to the dynamic dashboard. They open it and press refresh. There is one dashboard to maintain.\n3. **Twelve standard dashboards**, one per region, each with its own running user. It works, but every change must be made 12 times.\n\nA dashboard filter for region doesn't solve it, because the filter isn't applied to a scheduled or emailed dashboard.\n\nI'd choose option 1, or option 2 if the charts matter.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.dashboards_subscribe_lex.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.dashboard_filters_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_subscribe_lex.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-27",
+    "cloud": "platform-core",
+    "topic": "Dashboards",
+    "level": "trick",
+    "role": "developer",
+    "question": "A dashboard showed team data in the sandbox. After deployment, everyone in production sees company-wide numbers. The deployment had no errors. What went wrong?",
+    "answer": "The **running user** changed. A standard dashboard stores the running user's username in its metadata:\n\n```xml\n<dashboardType>SpecifiedUser</dashboardType>\n<runningUser>team.lead@example.com.uat</runningUser>\n```\n\nSandbox usernames usually have a suffix, so that user doesn't exist in production. When the value is missing or invalid, Salesforce uses **the person who deployed**, often an administrator or the CI user who can see everything. It doesn't fail.\n\nFix it now: edit the dashboard in production and set View Dashboard As to the right person.\n\nStop it happening again:\n\n- Replace the username for each target org in the pipeline, before the deployment.\n- Use `LoggedInUser` if the dashboard should be dynamic.\n- Add a check after deployment that lists dashboards running as the CI user.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/api-metadata/references/meta-types/metadata-dashboard.html"
+    ]
+  },
+  {
+    "id": "reports-28",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What does a user need to run a report, build one and export it?",
+    "answer": "| To do this | They need |\n| --- | --- |\n| Run a report | **Run Reports**, and access to its folder |\n| Build their own | **Create and Customize Reports** and **Report Builder** |\n| Save it in a shared folder | Edit or Manage access to that folder |\n| Export the data | **Export Reports** |\n| Manage every public folder | **Manage Reports in Public Folders** |\n\nFolder access and data access are separate. The folder decides whether you can **open** the report. Sharing, object permissions and field-level security decide what you **see** in it.\n\nGive Export Reports only to people who need it. It is the easiest way for customer data to leave Salesforce.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000386319&type=1",
+      "https://help.salesforce.com/s/articleView?id=analytics.access_report_folders.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-29",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "basic",
+    "role": "administrator",
+    "question": "You share a report with a new colleague. They can open it, but it has fewer rows and the Margin column is missing. Is the report broken?",
+    "answer": "No. A report always runs with the access of the person who opens it.\n\n- **Fewer rows** means record access: org-wide defaults, role hierarchy, sharing rules or teams. They see only records they could open anyway.\n- **Missing column** means **field-level security**. They don't have read access to Margin.\n\nTo check, open one missing record as that user, or use the sharing details on the record. For the column, look at field access on their profile and permission sets.\n\nThen ask whether they **should** see it. If yes, fix it with a permission set or a sharing rule. If they only need the totals, a dashboard that runs as their manager shows totals without giving access to each record. Agree that with the data owner first.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.access_report_folders.htm&type=5"
+    ]
+  },
+  {
+    "id": "reports-30",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How does sharing work for report and dashboard folders?",
+    "answer": "You share the **folder**, not each report. You can share with users, roles, roles and subordinates, public groups and territories, at three levels:\n\n| Level | Can do |\n| --- | --- |\n| View | Open and run what is inside |\n| Edit | View, plus save, change and delete the reports inside |\n| Manage | Edit, plus share, rename and delete the folder |\n\n- If someone gets access in two ways, the **highest** level applies.\n- Subfolders are shared with the same people as the parent folder, so plan the top level around who needs access.\n- Reports in a private folder are visible only to their owner.\n- People with \"Manage Reports in Public Folders\" can edit every public folder, whatever its sharing says.\n\nA good structure is one top folder per department, with Edit for two or three owners and View for everyone else. Share with groups, not named people, so joiners and leavers don't create work.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.analytics_sharing_enable.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000386245&type=1",
+      "https://trailhead.salesforce.com/content/learn/projects/create-reports-and-dashboards-for-sales-and-marketing-managers/run-and-modify-a-report"
+    ]
+  },
+  {
+    "id": "reports-31",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A director subscribes the whole sales team to a weekly deals report. What must you check before it goes out?",
+    "answer": "**Who the report runs as.** A subscription runs once, as the director or another chosen person, and every recipient gets **that person's** data. If the director sees all regions, each rep now receives deals they can't open in Salesforce.\n\nWhat I check:\n\n1. Should everyone see this data? If not, each rep should subscribe to a \"My opportunities\" version as themselves.\n2. Who can add recipients or change the running user? Both are separate permissions, so limit them.\n3. The attachment. A formatted Excel attachment holds up to 15,000 rows, 30 columns and 3 MB. After that, rows are cut off.\n4. The recipient list: up to 500 people, and people who leave must be removed.\n\nUseful extra: add a **condition**, such as \"only when Record Count is over 0\", so people aren't trained to ignore the email.\n\nEach user can subscribe to 7 reports and 7 dashboards, or 15 of each in Unlimited and Performance editions.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_subscribe_lex.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=reports_subscribe_attachment.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000383344&type=1"
+    ]
+  },
+  {
+    "id": "reports-32",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A manufacturer wants its dealers to see sales reports in their Experience Cloud site. What decides whether that is possible?",
+    "answer": "**1. The licence.** Reports need Partner Community or Customer Community Plus. The basic Customer Community licence can't use reports, so choosing it to save money rules this out.\n\n**2. Permissions.** Give Run Reports, turn on report options for external users, and share the report folder with the dealers. Add Export Reports only if they need the data in Excel.\n\n**3. Record access.** Dealers see only what external sharing allows. Set the external defaults to Private, and test that one dealer can't see another dealer's deals.\n\n**4. What they can't do.** External users can't schedule or subscribe to reports, so don't promise a weekly email.\n\nI test as two real dealer users from different companies. Testing as an administrator proves nothing here.\n\nIf the dealers need only three numbers, a small Lightning component is simpler and safer than full report access.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=experience.networks_analytics_limitations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=experience.networks_reporting_external_users_report_mgmt.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=platform.users_license_types_communities.htm&language=en_US"
+    ]
+  },
+  {
+    "id": "reports-33",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "intermediate",
+    "role": "qa",
+    "question": "How do you test a new report or dashboard before the business uses it?",
+    "answer": "I test that the number is **right**, not only that the page opens.\n\n1. **Small known data.** Create about 10 records where I can work out the answer by hand. Include edge cases: blank fields, zero, a record on the last day of the period and a parent with no children.\n2. **Second source.** Compare the total with SOQL for the same filters:\n\n```sql\nSELECT StageName, COUNT(Id), SUM(Amount)\nFROM Opportunity\nWHERE CloseDate = THIS_QUARTER\nGROUP BY StageName\n```\n\n3. **Different users.** Open it as a rep, a manager and someone with no access. Check rows, columns and the folder.\n4. **Dates.** Check records near midnight and at month end with a user in another time zone.\n5. **Volume.** Run it in a full copy sandbox. A report that is fast with 500 records may time out with 5 million.\n6. **Dashboard.** Check the running user, each filter, the refresh and any subscription email.\n\nLast, I ask the business owner to confirm a figure they already know. If they don't recognise it, the definition is wrong even when the maths is right.",
+    "origin": "ai"
+  },
+  {
+    "id": "reports-34",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "architect",
+    "question": "A rep who was about to resign exported 80,000 contacts from a report. How do you stop this happening again?",
+    "answer": "I use several layers, because no single setting is enough.\n\n1. **Reduce who can export.** Remove Export Reports from general profiles and give it through a permission set, for a limited time where possible.\n2. **Reduce what they can see.** If a rep can report on 80,000 contacts, sharing is too open. Fix the org-wide defaults and review who has View All.\n3. **Block or challenge large exports.** A **Transaction Security policy** on `ReportEvent` can block, notify or ask for extra verification when Rows Processed passes a limit. Since July 2026 Salesforce has been adding a default policy that asks for stronger verification above 10,000 rows. Check that it is on, and whether your limit should be lower.\n4. **Watch.** Event Monitoring shows who ran and exported which report. Alert on unusual volume.\n5. **People process.** Remove access on the day someone resigns, and have HR trigger it.\n\nI'd be honest about the limits. Someone can still copy from the screen or use the API, so API access needs the same review. Custom policies and detailed logs need Shield or the Event Monitoring add-on, which costs extra.\n\nFor the past export, I'd involve security and legal straight away, because personal data has left the company.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=xcloud.enhanced_transaction_security_policy_types_report.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=005321565&type=1",
+      "https://help.salesforce.com/s/articleView?id=005387737&type=1"
+    ]
+  },
+  {
+    "id": "reports-35",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "architect",
+    "question": "A case report times out. The org has 20 million cases. How do you fix it?",
+    "answer": "The report is asking the database to read too much. I make it read less, then change the design if that isn't enough.\n\n**In the report**\n\n1. Use a fixed date range on an indexed field such as Created Date. \"All time\" reads everything.\n2. Replace \"contains\" and \"not equal to\" with \"equals\". Those two usually can't use an index.\n3. Remove unused columns, especially from related objects, and hide detail rows.\n4. Simplify the filter logic. OR across different fields is expensive.\n\n**In the data model**\n\n5. Ask Salesforce for a custom index on the field people really filter by. It helps only if the filter is selective. I test the same filter in the Query Plan tool.\n6. Move heavy cross-object formula fields out of the filters. Store the value in a real field.\n7. Check data skew and complex sharing. If the report is fast for an administrator and slow for a manager, sharing is the cost.\n8. Archive old closed cases.\n\n**If totals are all they need**\n\n9. Store them with a nightly job or a snapshot, or move the analysis to CRM Analytics or Data 360.\n\nI'd also ask what the report is for. A 20 million row question is usually a trend question, and that doesn't need live rows.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=improving_report_performance.htm&language=en_us",
+      "https://help.salesforce.com/s/articleView?id=000385218&type=1",
+      "https://help.salesforce.com/s/articleView?id=000386864&type=1"
+    ]
+  },
+  {
+    "id": "reports-36",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you run a report from Apex, and what are the limits?",
+    "answer": "Use the `Reports` namespace:\n\n```apex\nReport r = [SELECT Id FROM Report WHERE DeveloperName = 'Open_Cases_by_Team' LIMIT 1];\nReports.ReportResults results = Reports.ReportManager.runReport(r.Id, false);\nReports.ReportFact total = results.getFactMap().get('T!T');\nSystem.debug(total.getAggregates()[0].getLabel());\n```\n\n`T!T` is the grand total. Pass `true` as the second argument to get detail rows too.\n\nWhat to know:\n\n- It returns up to the first **2,000 rows**, so don't use it to move data.\n- It runs with the **user's** access, not in system mode.\n- An org can make 500 synchronous runs an hour and 1,200 asynchronous ones. Use `runAsyncReport` for slow reports.\n- Rows read in a synchronous run count towards the 50,000 row SOQL limit.\n\n**Testing is unusual.** A report run in a test always sees real org data, whatever `SeeAllData` says. Add a filter so the result contains only your test records.\n\nUse it when an admin should be able to change the filters without a deployment, such as a threshold alert. If the logic is fixed, SOQL is simpler, faster and easier to test.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-analytics-limitations.html",
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-analytics-test-reports.html",
+      "https://developer.salesforce.com/docs/platform/apex-ref/references/apex-ref/apex-class-reports-reportmanager.html"
+    ]
+  },
+  {
+    "id": "reports-37",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "developer",
+    "question": "A team wants to load 40,000 orders a night into their data warehouse by calling the Reports REST API on an existing report. What do you tell them?",
+    "answer": "It's the wrong tool. The Reports API returns only the **first 2,000 rows**, so 38,000 orders would be missing without a clear error.\n\nOther problems:\n\n- Splitting it into 20 filtered calls uses the hourly run limits and breaks when one slice grows past 2,000.\n- Anyone who edits the report changes the integration. Removing a column stops the nightly load.\n\nWhat I'd use:\n\n| Need | Tool |\n| --- | --- |\n| Nightly bulk load | **Bulk API 2.0** query, only records changed since the last run |\n| Near real time | Change Data Capture |\n| Managed connector | MuleSoft, an ETL tool or Data 360 |\n| A few totals on another screen | **Reports API**, which is what it's for |\n\nFor the bulk load I'd filter on `SystemModstamp`, include deleted records so the warehouse can remove them, and compare row counts after each run.\n\nI'd keep their report as the business definition of the data, and copy its filters into the query.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_analytics_rest_api.pdf"
+    ]
+  },
+  {
+    "id": "reports-38",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "architect",
+    "question": "When do you recommend standard reports, CRM Analytics or Tableau?",
+    "answer": "|  | Reports and dashboards | CRM Analytics | Tableau |\n| --- | --- | --- | --- |\n| Best for | Daily work on Salesforce data | Deep analysis inside Salesforce | Analysis across the whole company |\n| Data | Salesforce objects, live | Salesforce plus outside data, loaded into datasets | Almost any source |\n| Volume | Fine until reports slow down | Billions of rows | Depends on the source |\n| Security | Uses your sharing automatically | Row-level security that you must set up | Managed in Tableau |\n| Cost | Included | Extra licence | Extra licence |\n\nHow I decide:\n\n1. Start with standard reports. They are included, live and secure by default.\n2. Move to **CRM Analytics** when people need trends over millions of rows, outside data, predictions, or actions on records from the chart.\n3. Choose **Tableau** when Salesforce is one of many sources and analysts outside sales and service are the main users.\n\nThe risk people miss is security. In CRM Analytics, someone with access to a dataset can see **every row** by default. Your Salesforce sharing doesn't apply until you configure it.\n\nI'd also check whether poor data is the real problem. A more expensive tool shows the same bad data with nicer charts.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.analytics_matrix.htm&type=5",
+      "https://www.salesforce.com/analytics/crm/",
+      "https://help.salesforce.com/s/articleView?id=001458141&type=1"
+    ]
+  },
+  {
+    "id": "reports-39",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "trick",
+    "role": "administrator",
+    "question": "An admin tidied up by deleting a custom report type that looked unused. Next morning, several dashboards show errors. What happened, and can you undo it?",
+    "answer": "Deleting a custom report type also **deletes every report built on it**. Dashboard widgets that used those reports now show errors. The report type itself **can't be restored**. It doesn't go to the Recycle Bin.\n\nHow I'd recover:\n\n1. Look for the report type and its reports in source control or a recent sandbox.\n2. Deploy them back in order: report type, then reports, then dashboards.\n3. If there is no copy, rebuild from the dashboards, which still show each widget's title and layout.\n\nNext time, before deleting:\n\n- List the reports that use the type. A search of the report metadata for its name is the most reliable way.\n- Set it to **In Development** first. That hides it from most users when they create reports and can be reversed.\n- Take a metadata backup.\n\nThe interview point: hide first, wait, then delete.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.reports_manage_report_type.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=000384591&type=1"
+    ]
+  },
+  {
+    "id": "reports-40",
+    "cloud": "platform-core",
+    "topic": "Reporting Security, Scale & Strategy",
+    "level": "expert",
+    "role": "administrator",
+    "question": "An org has 4,000 reports, many with names like \"Copy of Pipeline final v2\". Nobody knows which are correct. How do you clean up?",
+    "answer": "**1. Measure.** Find reports nobody has run:\n\n```sql\nSELECT Id, Name, FolderName, LastRunDate, CreatedBy.Name\nFROM Report\nWHERE LastRunDate = null OR LastRunDate < LAST_N_DAYS:365\nORDER BY FolderName\n```\n\n**2. Protect what is in use.** Before removing anything, check for dashboards, subscriptions, snapshots, embedded charts and integrations that use the report. A report can matter even if nobody opens it.\n\n**3. Move, don't delete.** Put unused reports in an \"Archive\" folder that only admins can see. Tell the owners and wait 60 to 90 days. If nobody asks, export the metadata and delete.\n\n**4. Mark the trusted ones.** Create a \"Certified\" folder for each department, with few editors. Each report has an owner, and a description of what it counts.\n\n**5. Stop it growing back.**\n\n- Most people save to their private folder. Only a few can save to shared folders.\n- Agree a naming rule: department, subject, period.\n- Review once a quarter with the owners.\n\nI'd start with one department, because a visible win gets the others to join. Success is people quoting the same number in a meeting, not a smaller report count.",
+    "origin": "ai",
+    "scenario": true,
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000384824&type=1"
+    ]
+  }
+]

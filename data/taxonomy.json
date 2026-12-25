@@ -11,7 +11,9 @@
     { "id": "leadership-projects", "name": "Leadership & My Projects", "blurb": "Project and leadership stories", "color": "#5b6b7f" }
   ],
   "collections": [
-    { "id": "packaging", "name": "Packaging & ISV", "from": "platform-core", "topics": ["Managed Package & ISV", "Packaging Deep-Dive"], "color": "#0f7f9c" },
+    { "id": "reports", "name": "Reports & Dashboards", "from": "platform-core", "topics": ["Building Reports", "Dashboards", "Reporting Security, Scale & Strategy"], "color": "#5a6fd6" },
+    { "id": "field-service", "name": "Field Service", "from": "service-cloud", "topics": ["Field Service", "Work Orders & Service Appointments", "Multi-Day, Crews & Complex Work", "Field Service Scenarios & Limits"], "color": "#c2571a" },
+    { "id": "packaging","name": "Packaging & ISV", "from": "platform-core", "topics": ["Managed Package & ISV", "Packaging Deep-Dive"], "color": "#0f7f9c" },
     { "id": "devops", "name": "CI/CD & DevOps", "from": "platform-core", "topics": ["CI/CD & DevOps"], "color": "#8a5a00" },
     { "id": "releases", "name": "Recent Releases", "from": "platform-core", "topics": ["Recent Salesforce Releases"], "color": "#b03a2e" }
   ],
