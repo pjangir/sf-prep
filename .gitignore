@@ -1,0 +1,13 @@
+# Personal: only overrides.json is shared
+private/*
+!private/overrides.json
+.env
+*.docx
+*.pdf
+
+.vscode/
+.DS_Store
+__pycache__/
+
+# Built website
+_site/

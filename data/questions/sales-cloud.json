@@ -1,0 +1,893 @@
+[
+  {
+    "id": "sales-01",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Walk through the standard Sales Cloud data model.",
+    "answer": "Lead (unqualified prospect) converts into Account (company), Contact (person) and optionally Opportunity (deal). Opportunity has Stages, Amount, Close Date and Probability from the sales process, holds Opportunity Products (line items) priced from a Price Book, and can generate Quotes. Campaigns track marketing touches via Campaign Members (leads and contacts). Activities (Tasks, Events) hang off everything. Cases are Service Cloud but share Account and Contact.",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-02",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What happens on lead conversion and how do you customise it?",
+    "answer": "Salesforce creates or matches an Account and Contact, optionally creates an Opportunity, marks the lead converted (it disappears from list views but stays in the database), and copies standard fields plus any custom fields you've mapped in Setup → Lead Field Mapping. Customise with: field mapping for custom fields, Apex triggers on Lead (after update, checking IsConverted) or on the created objects, validation rules that block conversion, and Database.convertLead in Apex for automated conversion.\n\nExample (auto-convert from Apex):\n\n```apex\nDatabase.LeadConvert lc = new Database.LeadConvert();\nlc.setLeadId(lead.Id);\nlc.setConvertedStatus('Qualified');\nlc.setDoNotCreateOpportunity(false);\nlc.setOpportunityName(lead.Company + ' - New Build');\nDatabase.LeadConvertResult r = Database.convertLead(lc);\nId oppId = r.getOpportunityId();\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-03",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are assignment rules and how do they work for Leads?",
+    "answer": "Ordered rule entries with criteria; the first match assigns the owner (user or queue) and optionally sends an email. One active rule per object. They run on UI create if the 'Assign using active assignment rules' checkbox is ticked, on web-to-lead, and from Apex only when you set DMLOptions.assignmentRuleHeader ([Order of Execution & DML, question 11](q:order-dml-11)).\n\nSetup steps:\n\n- Setup → Lead Assignment Rules → New, name it, tick Active.\n- Add rule entries in order: criteria (State = 'TX' AND Industry = 'Construction') → assign to user or queue → email template.\n- Add a final catch-all entry to a default queue so nothing goes unassigned.\n- For web-to-lead, the rule runs automatically.",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-04",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Explain Products, Price Books and Opportunity Products.",
+    "answer": "Product2 is the catalogue item. Pricebook2 is a list of prices; the Standard Price Book must hold a PricebookEntry for a product before any custom price book can. PricebookEntry links product to price book with a UnitPrice. OpportunityLineItem references a PricebookEntry and holds Quantity, UnitPrice (editable) and TotalPrice; Opportunity.Amount rolls up from line items once any exist. Common trap: an Opportunity must have Pricebook2Id set before adding line items.\n\nExample (add a line item in Apex):\n\n```apex\nId stdPb = Test.isRunningTest() ? Test.getStandardPricebookId() : [SELECT Id FROM Pricebook2 WHERE IsStandard = true].Id;\nPricebookEntry pbe = [SELECT Id, UnitPrice FROM PricebookEntry WHERE Product2Id = :prod.Id AND Pricebook2Id = :stdPb];\n\nopp.Pricebook2Id = stdPb;\nupdate opp;\n\ninsert new OpportunityLineItem(OpportunityId = opp.Id, PricebookEntryId = pbe.Id, Quantity = 2, UnitPrice = pbe.UnitPrice);\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-05",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you set up a sales process with different stages per record type?",
+    "answer": "- Setup → Object Manager → Opportunity → Fields → Stage: add or edit picklist values with Type (Open / Closed Won / Closed Lost), Probability and Forecast Category.\n- Setup → Sales Processes → New: pick the subset of stages for this process (e.g. New Build vs Service Contract).\n- Create an Opportunity Record Type and assign the sales process.\n- Build a Path on the record type (Setup → Path Settings) with guidance per stage.\n- Optional validation rules per record type to force fields before a stage change.",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-06",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What is forecasting in Sales Cloud and what are the key concepts?",
+    "answer": "Collaborative Forecasts roll up Opportunity Amount (or a custom currency field) by Forecast Category (Pipeline, Best Case, Commit, Closed) across the user's role or territory hierarchy, by period (month or quarter). Managers can adjust numbers up the hierarchy without changing the opportunities. Quotas are loaded per user per period. Forecast types decide what's rolled up: opportunity amount, product family, quantity, or a custom measure. The stage → forecast category mapping is on the Stage picklist and can be overridden per opportunity.",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-07",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do Opportunity Teams and Account Teams affect sharing?",
+    "answer": "Adding a team member creates a share record with the access level chosen (Read Only or Read/Write on the opportunity, plus optional Account and Contact access). Users can define a default team applied automatically. Teams are the right tool when a few named people need access to specific deals; sharing rules are for broad groups. Team member roles are a picklist you customise.\n\nExample (add team member in Apex):\n\n```apex\ninsert new OpportunityTeamMember(\n    OpportunityId = opp.Id,\n    UserId = engineer.Id,\n    TeamMemberRole = 'Pre-Sales Engineer',\n    OpportunityAccessLevel = 'Edit'\n);\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "sales-08",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "What is Einstein Lead / Opportunity Scoring and what do you tell a client about it?",
+    "answer": "Einstein scores leads and opportunities from 1 to 99 using the org's own historical conversion and win data, and shows the top positive and negative factors. To build a model from your own data, lead scoring needs at least 1,000 leads and 120 conversions in the last 200 days, and opportunity scoring needs at least 200 won and 200 lost deals in the last 24 months; below that Einstein falls back to a global model. The first opportunity scores can take up to 48 hours, and leads are reanalysed about every 10 days. I tell clients: it's a prioritisation aid, not a decision; check the factors for bias (e.g. it may just be learning that one rep closes everything); and if their data quality is poor, fix that first. Included in Sales Cloud Einstein / Unlimited licences.",
+    "origin": "doc",
+    "correction": {
+      "reason": "The data requirements and retraining schedule were wrong. Salesforce documents 1,000 leads and 120 conversions in 200 days for lead scoring, 200 won and 200 lost deals in 24 months for opportunity scoring, a global-model fallback, and lead reanalysis about every 10 days, not monthly.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/sales_einstein_implementation_guide.pdf"
+      ],
+      "original": "Einstein scores leads and opportunities from 1 to 99 using the org's own historical conversion and win data, and shows the top positive and negative factors. It needs enough history (several hundred conversions), takes a few days to build the first model, and re-trains monthly. I tell clients: it's a prioritisation aid, not a decision; check the factors for bias (e.g. it may just be learning that one rep closes everything); and if their data quality is poor, fix that first. Included in Sales Cloud Einstein / Unlimited licences."
+    }
+  },
+  {
+    "id": "sales-09",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "A client wants opportunity amounts to roll up to Account, including won and open separately, in real time, across 2 million opportunities. How?",
+    "answer": "Native roll-up summaries work on Account ← Opportunity because it's a master-detail-like relationship for roll-ups: create two roll-up summary fields (SUM Amount with filter IsWon = true; SUM Amount with filter IsClosed = false). They're real time and no code. Limits: 25 roll-up fields per object, filters on the child only, no cross-object formulas in filters. At 2 million child rows, the concern is recalculation on filter change; Salesforce runs it in the background. If they need more than 25 or filters on related data, then a trigger-based roll-up or a nightly batch, or DLRS as a stopgap.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "sales-10",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design lead routing for a company with round-robin per region and rep capacity limits.",
+    "answer": "- Custom object Round_Robin_Config__c per region with a list of active reps and a pointer field.\n- Before-insert Apex trigger on Lead: determine region from State/Country.\n- Apex called from that trigger (a before-save flow can't call Apex actions): lock the config row with FOR UPDATE, pick the next rep whose open lead count is under their Capacity__c, advance the pointer, assign OwnerId.\n- Capacity check uses a query on Lead grouped by owner, cached per transaction.\n- Fallback to the regional queue if all reps are at capacity.\n- Report on assignment fairness weekly.\n\nExample:\n\n```apex\npublic static Id nextRep(String region) {\n    Round_Robin_Config__c cfg = [SELECT Id, Rep_Ids__c, Pointer__c FROM Round_Robin_Config__c WHERE Region__c = :region FOR UPDATE];\n    List<String> reps = cfg.Rep_Ids__c.split(',');\n    Integer start = (Integer) cfg.Pointer__c;\n    for (Integer i = 0; i < reps.size(); i++) {\n        Integer idx = Math.mod(start + i, reps.size());\n        if (hasCapacity(reps[idx])) {\n            cfg.Pointer__c = Math.mod(idx + 1, reps.size());\n            update cfg;\n            return reps[idx];\n        }\n    }\n    return null; // caller assigns to queue\n}\n```",
+    "origin": "doc",
+    "scenario": true,
+    "correction": {
+      "reason": "A before-save flow cannot call invocable Apex, so the before-insert flow plus invocable Apex design would not work. The logic has to sit in a before-insert Apex trigger.",
+      "sources": [
+        "https://architect.salesforce.com/docs/architect/decision-guides/guide/record-triggered"
+      ],
+      "original": "- Custom object Round_Robin_Config__c per region with a list of active reps and a pointer field.\n- Before-insert flow (or Apex) on Lead: determine region from State/Country.\n- Invocable Apex: lock the config row with FOR UPDATE, pick the next rep whose open lead count is under their Capacity__c, advance the pointer, assign OwnerId.\n- Capacity check uses a query on Lead grouped by owner, cached per transaction.\n- Fallback to the regional queue if all reps are at capacity.\n- Report on assignment fairness weekly.\n\nExample:\n\n```apex\npublic static Id nextRep(String region) {\n    Round_Robin_Config__c cfg = [SELECT Id, Rep_Ids__c, Pointer__c FROM Round_Robin_Config__c WHERE Region__c = :region FOR UPDATE];\n    List<String> reps = cfg.Rep_Ids__c.split(',');\n    Integer start = (Integer) cfg.Pointer__c;\n    for (Integer i = 0; i < reps.size(); i++) {\n        Integer idx = Math.mod(start + i, reps.size());\n        if (hasCapacity(reps[idx])) {\n            cfg.Pointer__c = Math.mod(idx + 1, reps.size());\n            update cfg;\n            return reps[idx];\n        }\n    }\n    return null; // caller assigns to queue\n}\n```"
+    }
+  },
+  {
+    "id": "sales-11",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you migrate a client from Classic opportunity management to Lightning with Path, Kanban and Einstein?",
+    "answer": "- Audit the org for unsupported customisations (JavaScript buttons, VF overrides). The old Lightning Readiness Check was retired in January 2025, so this is a manual review.\n- Replace JavaScript buttons with quick actions or LWC quick actions.\n- Configure Path per record type with key fields and guidance.\n- Enable Kanban on opportunity list views for pipeline management.\n- Set up Sales Engagement cadences if licensed.\n- Pilot with one team, collect feedback, then switch profiles to Lightning-only.\n- Train on Kanban drag-and-drop and Path stage changes, which trigger the same validation rules.",
+    "origin": "doc",
+    "correction": {
+      "reason": "The Lightning Readiness Check that produced this report was retired on January 10, 2025, along with the other Lightning adoption apps.",
+      "sources": [
+        "https://help.salesforce.com/s/articleView?id=003960765&amp=&type=1",
+        "https://help.salesforce.com/s/articleView?id=release-notes.rn_general_lightning_adoption_apps_retirement.htm&amp=&release=254&amp=&type=5"
+      ],
+      "original": "- Lightning Readiness report to find unsupported customisations (JavaScript buttons, VF overrides).\n- Replace JavaScript buttons with quick actions or LWC quick actions.\n- Configure Path per record type with key fields and guidance.\n- Enable Kanban on opportunity list views for pipeline management.\n- Set up Sales Engagement cadences if licensed.\n- Pilot with one team, collect feedback, then switch profiles to Lightning-only.\n- Train on Kanban drag-and-drop and Path stage changes, which trigger the same validation rules."
+    }
+  },
+  {
+    "id": "sales-12",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "What's the difference between Quotes (native), CPQ and Revenue Cloud, and when do you recommend each?",
+    "answer": "Native Quotes: free, simple line items synced to the opportunity, PDF templates; enough for straightforward price lists. Salesforce CPQ (Steelbrick): bundles, configuration rules, price rules, discount schedules, subscriptions, renewals, advanced approvals; for complex products and recurring revenue. Salesforce no longer sells it to new customers, but existing customers can renew, add users and get support. Revenue Cloud Advanced (RLM), sold as Revenue Cloud and called Agentforce Revenue Management until September 2026: Salesforce's core-platform successor to CPQ, API-first, with product catalogue, pricing procedures and billing; recommended for new implementations that need more than native Quotes. It's worth knowing both, because clients on CPQ will ask about migration.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Salesforce no longer sells CPQ to new customers, and Revenue Cloud Advanced is its successor. It was branded Agentforce Revenue Management until September 2026, when the Revenue Cloud name came back.",
+      "sources": [
+        "https://www.salesforce.com/sales/cpq/end-of-life/",
+        "https://help.salesforce.com/s/articleView?id=release-notes.salesforce_release_notes.htm&language=en_US&type=5"
+      ],
+      "original": "Native Quotes: free, simple line items synced to the opportunity, PDF templates; enough for straightforward price lists. Salesforce CPQ (Steelbrick): bundles, configuration rules, price rules, discount schedules, subscriptions, renewals, advanced approvals; for complex products and recurring revenue. Revenue Cloud Advanced (RLM): Salesforce's newer core-platform successor, API-first, with product catalogue, pricing procedures and billing; recommended for new implementations where the client wants the roadmap. It's worth knowing both, because clients on CPQ will ask about migration."
+    }
+  },
+  {
+    "id": "sales-13",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "If you delete a Contact that came from a converted Lead, does the Lead reappear?",
+    "answer": "No. The Lead stays converted (IsConverted = true) and its ConvertedContactId simply points to a deleted record. A conversion can't be reversed, and converted leads are read-only unless the user has the View and Edit Converted Leads permission.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Lead conversion cannot be reversed, and there is no Salesforce Support exception in the documentation. Converted leads can be updated by users with the View and Edit Converted Leads permission.",
+      "sources": [
+        "https://help.salesforce.com/HTViewHelpDoc?id=leads_convert.htm",
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/object_reference.pdf"
+      ],
+      "original": "No. The Lead stays converted (IsConverted = true) and its ConvertedContactId simply points to a deleted record. Converted leads can't be edited or un-converted except by Salesforce Support."
+    }
+  },
+  {
+    "id": "sales-14",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Can an Opportunity have line items from two different price books?",
+    "answer": "No. An Opportunity is tied to one Price Book; changing it deletes existing line items. If the client needs mixed pricing, use a custom price book with all needed entries, or override UnitPrice on the line items.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-01",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is Enterprise Territory Management and what problem does it solve?",
+    "answer": "ETM (now called Sales Territories in Setup and the docs) is the way to organise accounts by geography, industry, product line or any rule, and give the right sales users access to them, independent of the role hierarchy. The role hierarchy is one tree; territories can overlap (an account can sit in a Texas territory and a Healthcare territory at once), and access follows the account rather than the owner. It replaced the original Territory Management, which was retired in Summer '21.",
+    "origin": "doc",
+    "correction": {
+      "reason": "The product has been renamed: current Salesforce documentation calls Enterprise Territory Management \"Sales Territories\".",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"
+      ],
+      "original": "ETM is the way to organise accounts by geography, industry, product line or any rule, and give the right sales users access to them, independent of the role hierarchy. The role hierarchy is one tree; territories can overlap (an account can sit in a Texas territory and a Healthcare territory at once), and access follows the account rather than the owner. It replaced the original Territory Management, which was retired in Summer '21."
+    }
+  },
+  {
+    "id": "territory-02",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are the building blocks: territory model, territory type, territory, assignment rule?",
+    "answer": "| Object | What it is |\n| --- | --- |\n| Territory Model | A whole hierarchy of territories; only one can be Active, others are Planning or Archived |\n| Territory Type | A label with a priority to group territories (Geographic, Named Accounts) |\n| Territory (Territory2) | A node in the hierarchy; has users assigned with roles, and access levels for Account, Opportunity, Case, Contact |\n| Assignment Rule | Criteria on Account fields (State = 'TX') that assigns accounts to the territory; can be inherited by child territories |\n| ObjectTerritory2Association | The join between an Account and a Territory (rule-based or manual) |\n| UserTerritory2Association | The join between a User and a Territory with a role |",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-03",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How do you set up a territory model from scratch?",
+    "answer": "- Setup → Territory Settings → Enable Enterprise Territory Management; set default access levels for Account, Opportunity, Case and Contact.\n- Setup → Territory Types → create types (Geographic, Vertical).\n- Setup → Territory Models → New model (state: Planning).\n- Open the model's hierarchy → Create Territory for the root (North America), then child territories (West, Texas).\n- On each territory: Assignment Rules → New rule (Account.BillingState = TX), tick Active and 'Apply to child territories' if needed.\n- Assign users to each territory with a role (Territory Manager, Sales Rep).\n- Run Rules on the model in Planning state; review the assigned accounts.\n- Activate the model. Only the active model affects sharing and forecasts.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-04",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How does territory assignment affect record access?",
+    "answer": "Users in a territory get the territory's access level to every account in it (Read or Read/Write), and, per settings, to related opportunities, cases and contacts. This is a sharing layer on top of OWD, hierarchy and sharing rules, implemented with AccountShare rows with RowCause = Territory (assigned by rule) or Territory2AssociationManual (assigned manually; it was TerritoryManual before API version 45.0). Parent territory users inherit access to child territory accounts. Opportunities also get their own Territory2Id field so forecasts roll up by territory.",
+    "origin": "doc",
+    "correction": {
+      "reason": "TerritoryManual was deprecated in API version 45.0 and replaced by Territory2AssociationManual.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/object_reference.pdf"
+      ],
+      "original": "Users in a territory get the territory's access level to every account in it (Read or Read/Write), and, per settings, to related opportunities, cases and contacts. This is a sharing layer on top of OWD, hierarchy and sharing rules, implemented with AccountShare rows with RowCause = Territory or TerritoryManual. Parent territory users inherit access to child territory accounts. Opportunities also get their own Territory2Id field so forecasts roll up by territory."
+    }
+  },
+  {
+    "id": "territory-05",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "What are the options for assigning opportunities to territories?",
+    "answer": "An opportunity's Territory2Id can be set manually, through the API, or by the Opportunity Territory Assignment Filter (an Apex class implementing TerritoryMgmt.OpportunityTerritory2AssignmentFilter that you register in Territory Settings). The filter runs when an opportunity is created, if you tick that option, or when you run the assignment job. Salesforce's sample class uses the account's territory when there is only one and the highest-priority one when the account is in several.\n\nExample (filter picking the territory with the highest-priority type):\n\n```apex\nglobal class OppTerritoryFilter implements TerritoryMgmt.OpportunityTerritory2AssignmentFilter {\n    global Map<Id, Id> getOpportunityTerritory2Assignments(List<Id> opportunityIds) {\n        Map<Id, Id> result = new Map<Id, Id>();\n        Map<Id, Id> oppToAcc = new Map<Id, Id>();\n        for (Opportunity o : [SELECT Id, AccountId FROM Opportunity WHERE Id IN :opportunityIds]) {\n            oppToAcc.put(o.Id, o.AccountId);\n        }\n        Map<Id, Id> accToTerr = new Map<Id, Id>();\n        for (ObjectTerritory2Association a : [\n            SELECT ObjectId, Territory2Id, Territory2.Territory2Type.Priority\n            FROM ObjectTerritory2Association\n            WHERE ObjectId IN :oppToAcc.values() AND Territory2.Territory2Model.State = 'Active'\n            ORDER BY Territory2.Territory2Type.Priority DESC\n        ]) {\n            if (!accToTerr.containsKey(a.ObjectId)) accToTerr.put(a.ObjectId, a.Territory2Id);\n        }\n        for (Id oppId : oppToAcc.keySet()) {\n            result.put(oppId, accToTerr.get(oppToAcc.get(oppId)));\n        }\n        return result;\n    }\n}\n```",
+    "origin": "doc",
+    "correction": {
+      "reason": "The interface method takes List<Id>, not Set<Id>, so the class would not compile. Assignment for accounts in a single territory is also done by the filter class, not a separate default, and the filter runs when an opportunity is created (if that option is on) or when the job is run.",
+      "sources": [
+        "https://developer.salesforce.com/docs/get_document_content/apexref/apex_interface_TerritoryMgmt_OpportunityTerritory2AssignmentFilter.htm/en-us/264.0",
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"
+      ],
+      "original": "An opportunity's Territory2Id can be set manually, by the Opportunity Territory Assignment Filter (an Apex class implementing TerritoryMgmt.OpportunityTerritory2AssignmentFilter that you register in Territory Settings), or defaulted when the account is in exactly one territory. The filter runs on opportunity create and on account-territory changes and picks one territory when the account is in several.\n\nExample (filter picking the territory with the highest-priority type):\n\n```apex\nglobal class OppTerritoryFilter implements TerritoryMgmt.OpportunityTerritory2AssignmentFilter {\n    global Map<Id, Id> getOpportunityTerritory2Assignments(Set<Id> opportunityIds) {\n        Map<Id, Id> result = new Map<Id, Id>();\n        Map<Id, Id> oppToAcc = new Map<Id, Id>();\n        for (Opportunity o : [SELECT Id, AccountId FROM Opportunity WHERE Id IN :opportunityIds]) {\n            oppToAcc.put(o.Id, o.AccountId);\n        }\n        Map<Id, Id> accToTerr = new Map<Id, Id>();\n        for (ObjectTerritory2Association a : [\n            SELECT ObjectId, Territory2Id, Territory2.Territory2Type.Priority\n            FROM ObjectTerritory2Association\n            WHERE ObjectId IN :oppToAcc.values() AND Territory2.Territory2Model.State = 'Active'\n            ORDER BY Territory2.Territory2Type.Priority DESC\n        ]) {\n            if (!accToTerr.containsKey(a.ObjectId)) accToTerr.put(a.ObjectId, a.Territory2Id);\n        }\n        for (Id oppId : oppToAcc.keySet()) {\n            result.put(oppId, accToTerr.get(oppToAcc.get(oppId)));\n        }\n        return result;\n    }\n}\n```"
+    }
+  },
+  {
+    "id": "territory-06",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do territories interact with the role hierarchy and sharing rules?",
+    "answer": "They add access; they never remove it. A user can see an account through the hierarchy, through a sharing rule, or through a territory, and gets the widest access any of them grant. Territory-based sharing rules also exist: share accounts in territory X with a public group. Forecasts can be role-based or territory-based, decided in Forecast Settings, not both at once per forecast type.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-07",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "What are the limits and performance considerations?",
+    "answer": "- Default limits (raisable by Salesforce Support): 1,000 territories per model, up to 99,999 with Support, and about 15 assignment rules per territory.\n- Running rules on a large model recalculates AccountShare rows; on 1 million accounts this is a long background job. Schedule it off-hours.\n- Account field changes trigger re-evaluation if 'Run rules on account change' is enabled; disable it during data loads.\n- Only one active model, so plan model changes in Planning state and activate at a cut-over time.\n- Reports: Accounts by territory need the Territory2 relationship added to report types.",
+    "origin": "doc",
+    "unconfirmed": "The 1,000 and 99,999 territory limits come from third-party pages. The 15 rules per territory is official."
+  },
+  {
+    "id": "territory-08",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you handle manual exceptions, like a named account that belongs to a rep outside its geography?",
+    "answer": "Manual assignment: on the Account's Assigned Territories related list, add the territory directly; the association row gets AssociationCause = Territory2Manual and survives rule runs. Alternatively create a Named Accounts territory type with a higher priority and a rule on a checkbox field Named_Account__c. For a single user rather than a whole territory, Account Teams are simpler.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-09",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design territories for a national contractor with regional offices, national key accounts, and product specialists who span regions.",
+    "answer": "- Two territory types: Geographic (priority 1) and Specialty (priority 2); Named Accounts as a third type (priority 3).\n- Hierarchy: USA → Regions (West, Central, East) → States, assignment rules on BillingState with inheritance from Region to State.\n- Named Accounts territory at the USA level with a rule on Key_Account__c = true; because it's a higher priority the opportunity filter prefers it.\n- Specialty territories (HVAC, Electrical) at the USA level with rules on Account.Primary_Trade__c; specialists get Read/Write on accounts and opportunities in them.\n- Forecasting: territory-based forecast type so regional VPs see their region and specialists see their line.\n- Opportunity territory filter (Q5) picks Named Account > Specialty > Geographic.\n- Model built in Planning, rules run, reviewed with sales ops in a report of Accounts with zero or multiple territories, then activated on quarter start.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "territory-10",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "expert",
+    "role": "architect",
+    "question": "How do you migrate from role-hierarchy-based access to territories without breaking existing sharing?",
+    "answer": "- Keep the role hierarchy for management roll-up; territories add sales access.\n- Build the model in Planning; run rules; export ObjectTerritory2Association and compare with current AccountShare to find accounts that would lose or gain access.\n- Keep existing owner-based sharing rules active during a parallel period.\n- Activate the model; switch forecasts to territory-based after one full period of comparison.\n- Retire sharing rules that the territories now cover, one at a time, checking the sharing report each time.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-11",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you automate territory changes, e.g. when a rep leaves or an account changes state?",
+    "answer": "Account field changes re-run rules automatically if enabled. For user changes, an after-update trigger on User (IsActive false) or a scheduled flow queries UserTerritory2Association for that user and deletes the rows, then notifies sales ops to assign a replacement. Bulk changes go through Data Loader on UserTerritory2Association and ObjectTerritory2Association. Territory2 records themselves are metadata-like data and deploy with the Territory2Model metadata type.\n\nExample (remove a deactivated user's territories):\n\n```apex\ndelete [SELECT Id FROM UserTerritory2Association WHERE UserId IN :deactivatedUserIds];\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-12",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Compare Territory Management with Account Teams and sharing rules for giving sales access.",
+    "answer": "| Need | Best tool |\n| --- | --- |\n| Overlapping geographic or segment ownership with forecasting | Territory Management |\n| A few named collaborators on specific accounts | Account Teams |\n| Broad rule: everyone in group X sees accounts matching Y | Criteria-based sharing rule |\n| Management roll-up visibility | Role hierarchy |\n\nTerritories cost setup effort and need sales ops ownership; don't introduce them for a 20-person sales team with one region.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-13",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Can an account be in more than one territory?",
+    "answer": "Yes. That's the whole point of ETM versus roles. An opportunity, though, belongs to exactly one territory (Territory2Id), chosen by the assignment filter or manually.",
+    "origin": "doc"
+  },
+  {
+    "id": "territory-14",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "trick",
+    "role": "administrator",
+    "question": "If you deactivate the active territory model, what happens to the AccountShare rows it created?",
+    "answer": "They're removed. Users lose the territory-based access immediately and the model goes to Archived. You can't reactivate an archived model; you clone it into a new Planning model. Only one model can be active at a time, so have the replacement built and checked in Planning, ready to activate straight after you archive the old one. Archiving also clears the Territory field on opportunities and deletes territory forecasts and quotas, so export those first.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Only one territory model can be active at a time, so a replacement cannot be activated before the old one is archived. Archiving also clears the opportunity Territory field and deletes territory forecasts and quotas.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_implementing_territory_mgmt2_guide.pdf"
+      ],
+      "original": "They're removed. Users lose the territory-based access immediately and the model goes to Archived. You can't reactivate an archived model; you clone it into a new Planning model. So always have the replacement model activated first."
+    }
+  },
+  {
+    "id": "sales-x-01",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A sales manager says a rep's 80,000 deal is on the opportunity list but missing from the forecast. What do you check?",
+    "answer": "I'd open the opportunity next to the forecasts page and go through the things that decide whether a deal rolls up:\n\n1. **Forecast category.** If it is `Omitted`, the deal is left out. The category normally comes from the stage, but the owner can override it on the record.\n2. **Close date.** The deal counts in the period its close date falls in. If the manager is viewing this quarter and the date is next quarter, it won't show there. Some forecast types use a product or schedule date instead.\n3. **Owner.** The rep must be enabled as a forecast user and sit under this manager in the forecasts hierarchy. The manager must also be set as the **forecast manager** for that role. Being above the rep in the role hierarchy is not enough.\n4. **Forecast type.** A type can have filters, or measure something else, such as product family or splits. Check which tab they are looking at.\n5. **Territory.** On a territory forecast, the opportunity needs a territory from the active model.\n\nThe usual causes are the first two, and the fix is on the record. I'd avoid adding a manual adjustment to cover the gap, because that hides the real problem.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sales.faq_forecasts_category_mapping.htm&language=en_US&type=5",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/forecasts.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-02",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Marketing loaded 800 webinar leads with Data Loader. Every lead is owned by the marketing user instead of being routed to reps. Why, and how do you fix it?",
+    "answer": "The load didn't call the lead assignment rule. When you insert through Data Loader, the rule only runs if you tell it which one to use. Without that, the leads take the owner in the file, or the user who ran the load.\n\nFor the next load:\n\n1. Setup > Lead Assignment Rules, open the active rule and copy its ID from the URL (it starts with `01Q`).\n2. In Data Loader, open Settings and paste it into the **Assignment rule** box.\n3. Load a few test leads first and check the owners.\n\nWith that setting on, the rule overrides any Owner value in the CSV. It works for inserts, updates and upserts on leads and cases.\n\nFor the 800 already loaded, I'd export their IDs and run an update with the assignment rule set, so the same rule picks the owners.\n\nTwo things to watch. Clear the setting afterwards, otherwise the next unrelated lead update will reassign owners too. And warn the reps, because the rule entries may send notification emails for 800 leads at once.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000381858&language=en_US&type=1",
+      "https://developer.salesforce.com/docs/platform/data-loader-impl/guide/configuring-the-data-loader.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-03",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A sales director wants a list of customers in the North region that have no open opportunity, so reps can call them. How do you build it?",
+    "answer": "This is a report with a **cross filter**. A normal filter can only test records that exist, but here I need accounts where something is missing.\n\n1. Create a report on the Accounts report type.\n2. Add normal filters: Region = North and Type = Customer.\n3. Add a cross filter: **Accounts without Opportunities**.\n4. Add a subfilter on the opportunity: Closed equals False.\n\nThe subfilter is the important step. Without it I'd get only accounts that never had any opportunity, and I'd miss customers who bought last year and have nothing open today.\n\nI'd save it in a folder shared with the sales team, group it by account owner, and subscribe the director to a weekly email.\n\nTwo checks before handing it over. Reports respect sharing, so each rep sees only accounts they have access to. And cross filters aren't available in Professional Edition. There, the workaround is a roll-up summary field on Account that counts open opportunities, then a report filter where the count is 0.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.reports_cross_filters.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000239960&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-04",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is Pipeline Inspection, and how is it different from an opportunity list view and the forecasts page?",
+    "answer": "All three show opportunities, but they answer different questions.\n\n| Tool | Question it answers |\n|---|---|\n| List view | Which deals match these filters right now? |\n| Pipeline Inspection | What changed in my pipeline, and which deals need attention? |\n| Forecasts page | What number are we going to land, against quota? |\n\nPipeline Inspection puts metrics above the deal list. One group shows totals by forecast category. The other shows **pipeline changes** since a date you choose: new, increased, decreased, moved in and moved out. In the list, changes to amount, close date, stage and forecast category are highlighted, and hovering shows the detail.\n\nTo set it up, I'd enable it in Setup, turn on historical trending for opportunities, choose the metrics, and make the button visible on the Opportunities page.\n\nA typical use is the weekly one-to-one. The manager filters to one rep, sets the change period to the last week, and goes straight to deals that slipped or shrank.\n\nIt doesn't replace forecasting. Adjustments and quotas still belong on the forecasts page.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.pipeline_inspection_metrics_and_fields.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.pipeline_inspection_guidelines.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/revenue-intelligence-setup/set-up-pipeline-inspection"
+    ]
+  },
+  {
+    "id": "sales-x-05",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Two reps closed a deal together and want 60/40 credit. A solution engineer who helped also needs recognition, but must not reduce the reps' share. How do you set this up?",
+    "answer": "I'd use **opportunity splits** with both standard types:\n\n| Split type | Who | Rule |\n|---|---|---|\n| Revenue | Rep A 60%, Rep B 40% | Must total 100% |\n| Overlay | Solution engineer, for example 50% | Doesn't need to total 100% |\n\nThe engineer's overlay credit sits beside the revenue split, so it doesn't take anything from the reps.\n\nSetup:\n\n1. Enable Team Selling (opportunity teams).\n2. Enable Opportunity Splits and choose the split types.\n3. Add the Opportunity Splits related list to the layout.\n4. Add everyone to the opportunity team, then enter the percentages.\n5. If the engineers have targets, activate a forecast type based on the overlay split.\n\nI'd turn it on at the end of a working day, because the process touches every opportunity and gives each owner a 100% split. Inactive currencies can make it fail, so I'd clean those up first.\n\nWhy not custom fields like `Second_Rep__c` and `Second_Rep_Percent__c`? They break when a third person joins, and they don't feed forecasts or quotas.\n\nI'd also agree who may edit splits after the deal closes, because commission usually depends on them.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.teamselling_guidelines_opp_and_opp_prod_splits.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.teamselling_opp_splits_enable_prep.htm&language=en_US&type=5",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/forecasts.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-06",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A client needs discount approval: over 15% goes to the sales manager, over 30% also needs the VP and Finance at the same time. Classic approval process or Flow Approval Process?",
+    "answer": "For a new build I'd use a **Flow Approval Process**, because the second level needs two approvers working in parallel and the rule will probably change.\n\n- Start: record-triggered on Opportunity when `Discount__c` goes above 15%.\n- Stage 1: approval step for the owner's manager.\n- Decision: is the discount over 30%?\n- Stage 2: two approval steps side by side, one for the VP and one for a Finance queue. The stage finishes when both have approved.\n- Last: a background step that writes the approved discount and status to the record.\n\nLocking needs thought. The built-in lock setting can't be used when steps run concurrently, so I'd add background steps that call the **Lock Record** action before and after the approvals.\n\nI'd also add a validation rule that stops the deal moving to Closed Won if the discount is higher than the approved one. Otherwise someone gets 20% approved, then changes it to 35%.\n\nClassic is still fine for a simple one or two step approval. Two differences to know: Flow Approval Processes don't support the submitter picking the next approver by hand, and the Submit for Approval action in Flow only starts classic processes.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=platform.automate_automated_approvals_build.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=platform.automate_automated_approvals_concept_record_locking.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=platform.automate_automated_approvals_considerations_orchestrations.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-07",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Marketing says Salesforce gives a deal's full value to one campaign, although the buyer attended a webinar, a trade show and a demo. They want credit shared. What do you do?",
+    "answer": "They are seeing the default model of **Customizable Campaign Influence**. The Primary Campaign Source model gives 100% to whatever is in that field on the opportunity.\n\nFirst I'd ask how they want to share it, because that decides the build:\n\n- **Equal, first-touch or last-touch**: these ready-made models exist, but only for Account Engagement users. If they have it, I'd enable Even-Distribution.\n- **Their own weighting**, such as 50% demo and 25% each for the others: a custom model, with records created by Apex or the API, or entered by hand.\n\nThen I'd check the data, which is where this usually fails. Influence is created when a campaign member is also a **contact role on an open opportunity**. If reps don't add contact roles, no model will work. Nothing new is created after the opportunity closes.\n\nNext I'd set the auto-association rules, for example only campaigns in the 180 days before the opportunity, and give users the Campaign Influence permission set.\n\nFinally, set expectations. Related lists show only the default model, so I'd build reports per model. And I'd tell them it is an agreed way of sharing credit, not proof of what caused the sale.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/campaign_influence_implementation_guide.pdf",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.campaigns_influence_customizable_understanding.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-08",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The CRO wants to compare the open pipeline as it stood on the first of each month, for the next two years. How do you deliver that?",
+    "answer": "A normal report only shows today's values, so I need to store the past.\n\n**Historical trend reporting** is the quick option, but it covers the previous 3 months plus the current one. Good for \"what changed this month\", not for two years.\n\nSo I'd use a **reporting snapshot**:\n\n1. Build a source report of open opportunities, summarised by region, stage and forecast category, with sum of amount and record count.\n2. Create a custom object `Pipeline_Snapshot__c` with matching fields and a date.\n3. Define the snapshot, map the fields, and schedule it monthly for the 1st.\n4. Report on the custom object, grouped by snapshot date.\n\nWhy summarised? A run can insert at most 2,000 rows. Snapshotting each deal would silently lose data in a big org, while region by stage is only a few dozen rows. If they need deal-level history, I'd write scheduled Apex or use an analytics tool.\n\nWhat can go wrong: the snapshot stops running if the running user is deactivated, and the target object can't have validation rules or an Apex trigger on insert. I'd use a dedicated user and send the result email to an admin.\n\nAnd I'd say clearly that history starts from the first run. It isn't backfilled.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sf.reports_historical_concepts.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.data_defining_analytic_snap.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.data_troubleshooting_snapshots.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-09",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A software company has 25 SDRs. Website leads should be called within an hour and then followed up for two weeks, but every SDR does it differently. How would you use Sales Engagement?",
+    "answer": "I'd separate the two problems: getting the lead to a person fast, and following up the same way every time.\n\n1. **Route first.** Lead assignment rules or a flow give the lead an owner straight away.\n2. **Build one cadence** with the SDR team, for example: call now, email on the same day, call on day 2, email on day 4, LinkedIn step on day 7, last call on day 14.\n3. **React to the result.** If the call was a meaningful conversation or the prospect replied, move them to a different path instead of sending email three. The org's call result values must be mapped in Sales Engagement settings for this to work.\n4. **Add leads automatically** with an automated action where Lead Source = Web, or a flow for more complex rules.\n5. SDRs work from their work queue, which shows steps as they come due.\n\nA cadence creates the task, but it doesn't guarantee the one-hour target. I'd store the first call time, report on it, and have a flow alert the team lead when a lead is still untouched after 45 minutes.\n\nI'd start with one cadence. Teams that launch ten on day one can't tell which one works.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.hvs_cadences_automation_tools.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sales.hvs_cadences_examples.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.hvs_setup_call_outcomes.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-10",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What is the difference between cumulative and single category forecast rollups, and what happens if you switch?",
+    "answer": "It decides what each column on the forecasts page adds up.\n\nSay the quarter has Closed 200k, Commit 300k, Best Case 150k and Pipeline 400k:\n\n| Column | Single category | Cumulative |\n|---|---|---|\n| Closed | 200k | 200k (Closed Only) |\n| Commit | 300k | 500k (Commit + Closed) |\n| Best Case | 150k | 650k (Best Case + Commit + Closed) |\n| Pipeline | 400k | 850k (Open Pipeline: everything not closed) |\n\nWith cumulative, the Commit column already answers \"what will we land?\". With single category, the manager has to add the columns together. Single category is easier to reconcile with a report, because each deal appears in only one column. Note that Open Pipeline doesn't include Closed.\n\nYou change it in Setup > Forecasts Settings, in the rollups section.\n\nThe important warning: **switching the method deletes the adjustments for all active forecast types**. The opportunities aren't touched, but managers lose the judgment calls they entered. So I'd agree the method before go-live. If a change is needed later, I'd do it at the start of a period and export the adjustments first.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.forecasts3_cumulative_columns_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=forecasts3_adjustments_purges.htm&language=en_US&type=5",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/forecasts.pdf"
+    ]
+  },
+  {
+    "id": "sales-x-11",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "expert",
+    "role": "architect",
+    "question": "A device maker has 400 reps organised by territory, 40 product specialists who support deals across regions, and separate targets for hardware and services. Design the forecasting.",
+    "answer": "I'd start from who holds a target, because each kind of target needs its own forecast type.\n\n| Forecast type | Built on | Used by |\n|---|---|---|\n| Territory revenue by product family | Opportunity products, territory hierarchy | Reps, regional managers, VP |\n| Specialist overlay | Overlay splits, role hierarchy | Specialists and their manager |\n\n- **Hardware and services** are product families, so quotas are set per family. Every product needs a Product Family value, or it lands in Products Not Categorized.\n- **Specialists** get overlay splits. They don't have to total 100% and don't reduce the rep's number.\n- **Leadership** reads the territory type. Overlay is never added to it, because the same money would be counted twice.\n\nConstraints I'd raise early:\n\n- Four forecast types can be active by default. More needs a request to Salesforce.\n- Territory forecasts by opportunity product use the close date. The product date isn't supported.\n- An opportunity rolls up to one territory only, so opportunity territory assignment must be reliable first.\n- Filters can't be edited once a type is active, and deactivating a type deletes its forecast data.\n\nI wouldn't add a third type for every request. I'd run both types beside the current spreadsheet for one quarter before retiring it.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/forecasts.pdf",
+      "https://help.salesforce.com/s/articleView?id=sf.forecasts3_territory_forecasts_overview.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=forecasts3_forecast_types_overview.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-12",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "An org has 3 million accounts, many duplicates, and a nightly ERP sync. An admin turned on a duplicate rule and the sync started failing. How do you design duplicate management properly?",
+    "answer": "The sync fails because an API call can't show an alert. When a rule is set to alert, a matching record coming through the API is simply rejected. So I'd design for each entry point:\n\n| Entry point | Approach |\n|---|---|\n| Reps in the UI | Alert or Block with a tight matching rule |\n| Web-to-Lead | Report only, otherwise the submission is lost |\n| ERP sync | Upsert on an external ID, and report duplicates |\n\n**Fix the sync.** Upsert on `ERP_Id__c` so the same customer is updated, not recreated. Where the save should continue, use the duplicate rule header. It gets past an alert, not a Block rule:\n\n```apex\nDatabase.DMLOptions dml = new Database.DMLOptions();\ndml.DuplicateRuleHeader.allowSave = true;\nList<Database.SaveResult> results = Database.insert(newAccounts, dml);\n```\n\n**Clean the backlog.** Duplicate jobs need Performance or Unlimited Edition, can fail on very large volumes, and are merged set by set. For 3 million accounts I'd run them in slices, such as per country, or use a dedicated matching tool for the first clean-up.\n\n**Decide survivorship** before merging anything: which system wins per field, and what happens to the ERP ID of the losing record. If that is skipped, the next sync recreates the account.\n\nThen a named data owner reviews the duplicate report every week.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.duplicate_rules_overview.htm&type=5",
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/langcon-apex-dml-database-dmloptions.html",
+      "https://help.salesforce.com/s/articleView?id=sales.duplicate_jobs_considerations.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-13",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "expert",
+    "role": "developer",
+    "question": "About 30% of a company's 5,000 daily web leads come from people at existing customers, but they are routed by region to new-business reps. How do you get them to the account's owner?",
+    "answer": "Assignment rules only look at fields on the lead, so I need a matching step **before** routing.\n\n1. **Save the lead first**, then match asynchronously, so the form never waits or fails.\n2. **Match strongest first.** Exact email to an existing Contact gives me the account. Then the email domain to a normalised, indexed `Website_Domain__c` on Account. Company name alone is too weak to route on.\n3. Write `Matched_Account__c` and `Match_Type__c` on the lead.\n4. **Route.** Matched: account owner. Not matched: run the normal assignment rule.\n\n```text\nemail = known contact       -> account owner\ndomain = one account        -> account owner\ndomain = several accounts   -> review queue\nfree email domain, no match -> normal assignment rule\n```\n\nI'd exclude free email domains, or every gmail.com lead could match one account. And I'd check the owner is active before assigning.\n\n`Datacloud.FindDuplicates` is an option for the contact match, because it reuses the active duplicate rules. It takes up to 50 records per call, so batches of 200 must be split.\n\nAlso check the duplicate rules on Lead. If one is set to Block or Alert, a matching Web-to-Lead submission is rejected, and those are exactly the leads we want. Set it to report only.\n\nI'd run it for two weeks in log-only mode and review the wrong matches before changing owners.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.apexref.meta/apexref/apex_class_Datacloud_FindDuplicates.htm",
+      "https://help.salesforce.com/s/articleView?id=000387310&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-14",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "expert",
+    "role": "consultant",
+    "question": "A client has 20,000 old leads nobody contacts and wants an AI agent to email them all next week. How would you approach it with Agentforce?",
+    "answer": "The product is **Agentforce Engagement**, earlier called Lead Nurturing and before that the SDR agent. It emails prospects, answers questions from approved content, handles opt-outs, and offers a meeting with the record owner. I'd support the idea, but not at that speed.\n\n**Before any email**\n\n- Clean the list. Remove opt-outs, bounced addresses, customers and competitors, and confirm there is a legal basis to contact old leads.\n- Every record needs an email address and a real owner. The meeting link comes from the owner's calendar, so owners need a connected Inbox account.\n- Set up Data 360, which it requires, and load a small, current set of product documents.\n\n**Pilot**\n\n- 300 to 500 leads from one segment, with one sales team ready to take the meetings.\n- Read the actual conversations every day.\n- Measure replies, meetings held, opt-outs and wrong answers. Emails sent is not a result.\n\n**Scale**\n\n- Each agent has a daily sending cap that depends on the mailbox type, so 20,000 takes planning anyway.\n\nSalesforce also advises against deploying these agents with change sets or metadata, so I'd plan the production setup by hand.\n\nIf the message is the same for everyone, a normal marketing email is simpler and easier to control.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.sales_agent_sdr_intro.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sales.sales_agent_sdr_considerations.htm&language=en_US&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/agentforce-sdr-setup-and-customization/turn-on-your-new-sdr-agent"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-15",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company with 600 reps moves from geographic to industry territories on the first day of the new fiscal year, and it uses territory forecasts. How do you plan the cutover?",
+    "answer": "The main risk isn't the new model. It's that **archiving the old one deletes its territory forecasts, forecast types, quotas and adjustments**, and an archived model can't be reactivated.\n\n**Weeks before**\n\n1. Build the industry model in Planning state.\n2. Fix the data the rules depend on. If Industry is blank on 20% of accounts, those accounts land nowhere.\n3. Run the rules in Planning, export the assignments, and let sales leaders review their lists.\n\n**Before cutover**\n\n4. Close out the old year's forecast. Export quotas, adjustments, account assignments and user assignments, and take a snapshot of the forecast.\n5. Rehearse in a full sandbox to learn how long it takes.\n\n**Cutover, on a weekend**\n\n6. Archive the old model, activate the new one, and run the account rules.\n7. The Territory field on opportunities is cleared for the archived territories, so run the opportunity territory filter or load the values. Splits need the same check.\n8. Create the new territory forecast types and load new quotas.\n9. Compare total open pipeline before and after. It should match.\n\nI'd also agree who keeps open deals. Territories don't change owners, so that is a separate load.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sales.tm2_archive_territory_model.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.tm2_activate_territory_model.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.forecasts3_territory_forecasts_overview.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "sales-x-16",
+    "cloud": "sales-cloud",
+    "topic": "Forecasting & Pipeline",
+    "level": "trick",
+    "role": "consultant",
+    "question": "An opportunity is worth 100,000 and its stage has 60% probability. How much does it add to the standard opportunity revenue forecast?",
+    "answer": "**100,000, not 60,000.** The standard forecast sums the opportunity **Amount** and places it in a column by **forecast category**. Probability isn't applied.\n\nThe confusion comes from the Expected Revenue field, which is Amount multiplied by Probability. That one is 60,000, but the default forecast type doesn't use it.\n\nSo what does probability do? The stage sets both the probability and the forecast category. Moving the stage can move the deal from Pipeline to Best Case, but the full amount moves with it.\n\nIf the business really wants a weighted forecast, there are two options:\n\n- Create a forecast type on **Expected Revenue**. It needs team selling, opportunity splits and a custom split type enabled, even if nobody uses splits.\n- Keep the normal forecast and put a weighted pipeline report beside it.\n\nI'd be careful with the weighted number. No single deal ever closes at 60%, so it only makes sense over many deals, and only if the probabilities match the company's real win rates.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/forecasts.pdf",
+      "https://help.salesforce.com/s/articleView?id=sales.faq_forecasts_category_mapping.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.opp_fields.htm&type=5"
+    ]
+  },
+  {
+    "id": "sales-x-17",
+    "cloud": "sales-cloud",
+    "topic": "Sales Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "You set the duplicate rule on Leads to Block. Can duplicate leads still get into the org?",
+    "answer": "Yes. Block only works when the rule actually runs and finds the match. Salesforce lists several cases where duplicate rules **don't run**:\n\n- Records created with Quick Create or community self-registration.\n- Records restored with Undelete.\n- Records added by Lightning Sync or Einstein Activity Capture.\n- Lead conversion, if \"Use Apex Lead Convert\" isn't enabled.\n- Records that are manually merged.\n\nIt can also run and still miss the duplicate:\n\n- The match isn't good enough. `Jon Smith` with a private email won't match `Jonathan Smith` with a work email.\n- On edit, the rule runs only if a field used in its matching rule changed.\n- If the user can't see a field used for matching, duplicates can be missed.\n- The rule's own conditions leave the record out, for example a condition that skips certain users.\n\nThe opposite surprise also happens. With Web-to-Lead, a match is rejected even if the rule only says **alert**, because there is nobody to show the alert to. So a rule that looks harmless can lose real enquiries.\n\nMy answer to a client: Block reduces duplicates at the door, but you still need a duplicate report and someone who merges.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.duplicate_rules_overview.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000387310&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "sales-x-18",
+    "cloud": "sales-cloud",
+    "topic": "Territory Management",
+    "level": "trick",
+    "role": "administrator",
+    "question": "An account moves from the West territory to the East territory. The East rep complains they still don't own the account or its three open deals. Is something broken?",
+    "answer": "No, that is how it works. **Territories give access. They don't change ownership.** The owner of the account, its opportunities and its cases stays the same.\n\nWhat the move did:\n\n- East territory users got the account access defined on their territory.\n- West users lost the access that came from the territory. The West rep still sees the account, because they own it.\n\nWhat it didn't do:\n\n- Change `OwnerId` on the account or the opportunities.\n- Guarantee that the open deals now forecast in East. That depends on the **Territory** field on each opportunity, so I'd check those three records.\n\nTo finish the handover:\n\n1. Decide with sales managers who keeps the open deals.\n2. Change the account owner. The old owner's own open opportunities move with the account, and there is an option to include open ones owned by other people. A Data Loader update changes only the account, which is useful if the West rep keeps the deals.\n3. Update the opportunity territory by running the opportunity territory filter, or by hand for three records.\n\nIf the business wants the owner to always follow the territory, that needs custom automation. I'd ask about exceptions first, because changing the owner in the middle of a negotiation is risky.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-territory-management/get-tips-and-tricks-for-enterprise-territory-management",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=tm2_run_ota_filter.htm",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=account_owner_transfer.htm&type=0"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-01",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Walk me through the life of an opportunity, from creation to closed. What changes at each step?",
+    "answer": "An opportunity starts from a converted lead, or a rep creates it on an existing account. From then on the **Stage** drives it.\n\n| Step | What happens |\n| --- | --- |\n| Created | Name, close date and stage are required. The record type decides which sales process, so which stages, the rep sees |\n| Qualify and discover | Add contact roles, amount, competitors and next step |\n| Propose | Pick a price book, add products, create a quote and sync it, so the quote lines update the amount |\n| Negotiate | Discount approvals, legal, final quote |\n| Closed Won or Closed Lost | Forecast category becomes Closed or Omitted. A lost deal should have a reason |\n\nEach stage value carries a **type** (open, won, lost), a **probability** and a **forecast category**. So changing the stage also changes the other two. That's why one careless stage change can move the forecast.\n\nSalesforce also writes a row to **Opportunity History** when the stage, amount or close date changes, which is what stage reports use.\n\nAfter Closed Won I'd mention the handover: contract or order, onboarding, invoicing and, later, the renewal. Interviewers like to hear that the sale doesn't end at Closed Won.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sales.faq_forecasts_category_mapping.htm&language=en_US&type=5",
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_opportunityhistory.htm"
+    ]
+  },
+  {
+    "id": "opp-life-02",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Reps jump from Prospecting straight to Negotiation, with no amount and no decision maker. The manager wants every stage done properly. What do you set up?",
+    "answer": "First I'd agree the **exit criteria** with the manager: what must be true before a deal leaves each stage. Two or three per stage is enough.\n\nThen I'd use two tools, because they do different jobs:\n\n- **Path** guides. It shows key fields and tips per stage, but it doesn't stop anyone.\n- **Validation rules** enforce.\n\nExample: an amount is needed from Proposal onwards.\n\n```text\nAND(\n  ISCHANGED(StageName),\n  OR(ISPICKVAL(StageName, \"Proposal\"), ISPICKVAL(StageName, \"Negotiation\")),\n  ISBLANK(Amount)\n)\n```\n\nExample: Negotiation can only follow Proposal.\n\n```text\nAND(\n  ISCHANGED(StageName),\n  ISPICKVAL(StageName, \"Negotiation\"),\n  NOT(ISPICKVAL(PRIORVALUE(StageName), \"Proposal\"))\n)\n```\n\n\"Has a decision maker\" can't be a simple validation rule, because contact roles are a related list. I'd use a before-save or after-save flow that looks up the contact roles and shows a custom error.\n\nBe careful with two things. Rules also hit data loads and integrations, so I'd add a bypass with a custom permission. And strict stage order annoys reps who really do close a small deal in one call, so I'd apply it per record type.",
+    "origin": "ai",
+    "refs": [
+      "https://admin.salesforce.com/blog/2024/use-a-custom-error-element-and-flow-to-prevent-record-deletion-automate-this",
+      "https://trailhead.salesforce.com/content/learn/modules/sales-forecasting/configure-sales-forecasting-in-salesforce"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-03",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The VP of Sales asks: \"How long do deals sit in each stage, and where do they get stuck?\" How do you answer that?",
+    "answer": "I'd start with the standard **Opportunity History** report type. It has one row per stage change, with **From Stage**, **To Stage** and **Stage Duration**.\n\n1. Group rows by From Stage.\n2. Show the average of Stage Duration and the record count.\n3. Filter on deals closed in the last 12 months, and compare won with lost.\n\nA normal opportunity report is not enough. It shows the duration of the **current** stage only, not of the earlier ones.\n\nThen I'd explain the traps before the VP presents the number:\n\n- **Skipped stages have no row**, so they can't show a time.\n- **Two changes on the same day** show a blank duration.\n- **Backward moves** are also rows. A deal that went Proposal, Discovery, Proposal counts twice, so I'd look at those separately.\n- **Averages hide outliers.** One deal forgotten for 400 days changes the result, so I'd also show the count per time band.\n\nIf they want to see how stage times change from month to month, reports on live data can't do it. I'd add a reporting snapshot, or send the history to an analytics tool.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforceben.com/salesforce-opportunity-history-vs-opportunity-field-history/",
+      "https://dataschool.com/stage-duration-report-salesforce/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-04",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Deals keep slipping: reps move the close date to next month again and again. How do you measure it and make it visible?",
+    "answer": "The history is already there. `OpportunityHistory` stores a row for each change, and it has `PrevCloseDate` next to `CloseDate` (API version 50.0 and later). So I can count how often the date moved later:\n\n```apex\nMap<Id, Integer> pushes = new Map<Id, Integer>();\nfor (OpportunityHistory h : [\n    SELECT OpportunityId, CloseDate, PrevCloseDate\n    FROM OpportunityHistory\n    WHERE OpportunityId IN :oppIds AND PrevCloseDate != null\n]) {\n    if (h.CloseDate > h.PrevCloseDate) {\n        Integer n = pushes.get(h.OpportunityId);\n        pushes.put(h.OpportunityId, n == null ? 1 : n + 1);\n    }\n}\n```\n\nFor daily use I'd rather keep a simple number on the deal: a before-save flow adds 1 to `Times_Pushed__c` when the close date moves to a later date. It's cheap, easy to report on and needs no code. The query above is only to fill in old deals once.\n\nThen make it useful:\n\n- A list view \"pushed 3 times or more, closing this month\" for the weekly pipeline meeting.\n- From the third push, ask for a reason with a validation rule.\n\nI'd check **Pipeline Inspection** first, because it already highlights changes such as pushed deals. And I wouldn't block date changes. Then reps stop updating the date, and the forecast gets worse.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_opportunityhistory.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-05",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "When an opportunity is Closed Won, the client wants a contract, an onboarding project, a Slack message and an update in their finance system. How do you design it?",
+    "answer": "I'd split the work by how much it matters if it fails.\n\n| Work | Tool | Why |\n| --- | --- | --- |\n| Set fields on the deal | Before-save flow | Same record, fastest |\n| Create contract and project | After-save flow, or Apex if there is a lot of logic | Must succeed together with the win |\n| Slack message | Asynchronous path of the flow | A Slack problem must not block the sale |\n| Finance system | Platform event, read by the integration | Finance can be down, and the event waits |\n\n**Entry condition:** start only when the record is *updated to meet* the condition Stage = Closed Won. Otherwise every later edit creates another project.\n\n**Avoid duplicates:** check whether a contract or project already exists for the deal. Deals do get reopened and won again.\n\n**Volume:** data loads can close 200 deals in one transaction, so no queries or updates inside loops.\n\n**Errors:** add a fault path that creates a task or a log record. A silent failure means a customer nobody onboards.\n\nWhat I would avoid is one large synchronous automation with a callout in the middle. It makes saving slow, and one failure blocks the rep on the last day of the quarter.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/platform-events/guide/platform-events-publish-flow.html",
+      "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_triggers_order_of_execution.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-06",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "expert",
+    "role": "developer",
+    "question": "Write the Apex that creates one onboarding project when an opportunity is won. It must survive bulk loads, reopened deals and deals that are created as already won.",
+    "answer": "```apex\npublic with sharing class OpportunityWonService {\n    public static void createProjects(List<Opportunity> opps, Map<Id, Opportunity> oldMap) {\n        List<Onboarding__c> projects = new List<Onboarding__c>();\n        for (Opportunity o : opps) {\n            Boolean wasWon = oldMap != null && oldMap.get(o.Id).IsWon;\n            if (o.IsWon && !wasWon) {\n                projects.add(new Onboarding__c(\n                    Name = o.Name.left(80),\n                    Account__c = o.AccountId,\n                    Opportunity__c = o.Id,\n                    Source_Key__c = o.Id\n                ));\n            }\n        }\n        if (!projects.isEmpty()) {\n            upsert projects Source_Key__c;\n        }\n    }\n}\n```\n\nCalled from the handler in **after insert** (`oldMap` is null) and **after update**.\n\nWhat each part protects against:\n\n- **Any edit to a won deal:** I compare with the old value, so only the change to won counts.\n- **Won, reopened, won again:** `Source_Key__c` is a unique external ID holding the opportunity ID. The upsert finds the first project instead of creating a second.\n- **Two automations firing at once:** the unique field is enforced by the database, so it's safer than a query followed by an insert.\n- **200 records:** one DML statement, no loop queries.\n- **Custom won stages:** I use `IsWon`, not the text \"Closed Won\", because each sales process can have its own won stage.\n\nWith a plain `upsert`, one bad row fails the sale for everyone in the batch. If the business prefers to save the win anyway, I'd use `Database.upsert` with allOrNone false and log the failures. I'd ask, because that is their decision.\n\nTests: 200 deals, a reopen, an insert as won, and a user with limited access.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_triggers_order_of_execution.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-07",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "expert",
+    "role": "architect",
+    "question": "Finance closed the month, then a rep changed the amount of a deal won three weeks ago. The dashboard no longer matches the ERP. How do you stop this, and what about deals that really must be corrected?",
+    "answer": "Two things are missing: a lock after closing, and an official way to correct.\n\n**Lock.** A validation rule stops changes to the fields finance uses, unless the user has a custom permission:\n\n```text\nAND(\n  ISPICKVAL(PRIORVALUE(StageName), \"Closed Won\"),\n  OR(ISCHANGED(Amount), ISCHANGED(CloseDate), ISCHANGED(StageName)),\n  NOT($Permission.Edit_Won_Deals)\n)\n```\n\nI don't lock the whole record. People still need to add notes, files and contacts. Products need their own check, because editing a line changes the amount from below.\n\n**Correct.** This depends on whether the ERP already has the order:\n\n- **Not sent yet:** sales operations reopens the deal, fixes it and closes it again.\n- **Already sent:** never change the original. Create a new opportunity, such as \"Change order\", linked to the first one, with a positive or negative amount. That is how finance works, and both systems then tell the same story.\n\n**Who owns what.** I'd make the rule explicit: Salesforce owns the deal until it's won, the ERP owns the booked amount after that. The ERP sends its value to a separate read-only field, `Booked_Amount__c`, and finance dashboards use that one.\n\nFinally, turn on field history for amount, stage and close date, and run a weekly report of deals where the two amounts differ.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_opportunityhistory.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-08",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company with 8,000 yearly contracts and no CPQ wants renewal opportunities created automatically. How do you design the renewal part of the lifecycle?",
+    "answer": "Questions first: how long before the end do they start, who owns a renewal, and what amount do they expect? Say 120 days, the account owner, and last year's amount.\n\n**Design**\n\n1. When a deal is won, create a **contract** with start date, end date and a lookup to the deal. Renewals start from the contract, not from the old opportunity.\n2. A **schedule-triggered flow** runs every night. It finds active contracts that end within 120 days and have no renewal yet.\n3. It creates an opportunity with record type Renewal, the close date set to the contract end, and a link back to the contract.\n4. It writes the new opportunity to `Renewal_Opportunity__c` on the contract.\n\n**Why \"within 120 days\" and not \"exactly 120 days\".** If the job fails one night, an exact match skips those contracts forever. A range with \"no renewal yet\" repairs itself the next night.\n\n**Volume.** 8,000 a year is about 22 a day, so a flow is fine. The first run may find 2,500, so I'd load those once in a controlled way. With heavy product copying I'd choose batch Apex.\n\n**Process.** Renewals get their own stages and a separate line in the forecast, because they close at a much higher rate than new business. A lost renewal needs a churn reason.\n\n**Awkward cases** to agree early: a customer with three contracts who wants one renewal, an upsell in the middle of the term, and auto-renewing contracts that only need a record, not a sales effort.\n\nIf they also need proration or co-termination, I'd say honestly that this is where building it yourself stops being cheap, and CPQ or Revenue Cloud should be compared.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/autolaunched-scheduled-flows/schedule-a-flow"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-09",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Probability is read-only on the page layout. A rep moves the stage, and the probability changes anyway. Is security broken?",
+    "answer": "No. That's how the standard field works.\n\nEvery stage has a default probability. When the stage changes, Salesforce sets the probability to that value, **even if the field is read-only on the layout**. Read-only on a layout only stops the user from typing in it. It doesn't stop the system.\n\nThe same rule surprises people in the other direction. If reps **can** edit the field, a rep may set 80% by hand in Proposal. As soon as the stage changes, the 80% is overwritten by the default of the new stage.\n\nSo if a client wants to keep the rep's own opinion, I'd create a separate field such as `Rep_Confidence__c` and leave Probability to the system.\n\nOne more point worth adding: a page layout isn't security. If somebody really must not edit a field, use field-level security, because the API and list views don't care about the layout.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=opp_fields.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "opp-life-10",
+    "cloud": "sales-cloud",
+    "topic": "Opportunity Lifecycle",
+    "level": "trick",
+    "role": "administrator",
+    "question": "A user wants to delete a duplicate account and Salesforce refuses. There is no trigger or validation rule. The account has one old won deal. What's going on?",
+    "answer": "Salesforce has a built-in check. An account can't simply be deleted while it has **cases** or **won opportunities**. Many people look for a trigger, but it's standard behaviour that protects your sales and service history.\n\nAn account with only open deals is a different story: those would be deleted together with the account. That is why some companies add their own flow that blocks the delete there too.\n\nFor a duplicate, deleting is the wrong tool anyway. I'd **merge** the two accounts. The deals, contacts and cases move to the account you keep, and no history is lost.\n\nI'd also ask how the duplicate got there, and check the matching and duplicate rules. Otherwise we do this again next month.\n\nI wouldn't change the old deal from won to lost just to get the delete through. It would make the revenue reports wrong for that year.",
+    "origin": "ai",
+    "refs": [
+      "https://admin.salesforce.com/blog/2024/use-a-custom-error-element-and-flow-to-prevent-record-deletion-automate-this"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-01",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Explain the life of a campaign in Salesforce, from planning to measuring results.",
+    "answer": "1. **Plan.** Create the campaign with type, dates, budgeted cost and expected response. Link it to a **parent campaign** if it's part of something bigger.\n2. **Set the member statuses.** For a webinar: Invited, Registered, Attended, No Show. Tick **Responded** on the ones that count as a response, here Registered and Attended.\n3. **Add members.** Leads, contacts, or person accounts, from a report, a list view, an import or a marketing tool.\n4. **Run it.** Set the campaign to Active and In Progress. The status of each member is updated as people react.\n5. **Follow up.** Sales works the people who responded. Leads get converted, and opportunities are linked through the **Primary Campaign Source** field.\n6. **Measure.** Enter the actual cost, set the campaign to Completed, and compare cost with the won amount.\n\nThe object to know is **CampaignMember**. It joins a campaign to a lead or a contact and holds that person's status. So \"did Anna attend?\" is a field on the member, not on Anna.\n\nA practical tip: agree one set of statuses per campaign type. If every marketer invents their own, you can't compare two webinars.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/campaign_basics/campaigns_basics_unit_3",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.campaigns_fields.htm&type=5"
+    ]
+  },
+  {
+    "id": "camp-02",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "basic",
+    "role": "administrator",
+    "question": "200 people attended a webinar and all have the member status \"Attended\", but the campaign shows 0 responses. What do you check?",
+    "answer": "I'd check whether the status **Attended is marked as Responded** on that campaign.\n\nThe response count doesn't look at the name of the status. It counts members whose status has the **Responded** box ticked. Somebody added \"Attended\" for this campaign and forgot the box.\n\n**Fix:** open the campaign, go to the Campaign Member Statuses related list, edit Attended and tick Responded.\n\nWhy it happens: statuses belong to **each campaign**, not to the whole org. Fixing one webinar doesn't fix the next one.\n\nTo prevent it:\n\n- Clone a good template campaign, and check that the statuses came along.\n- Or let a flow create the right statuses whenever a campaign of type Webinar is created.\n\nIt isn't only cosmetic. Sales often gets its follow-up list from \"Responded = true\", so these 200 warm people may never have been called.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/campaign_basics/campaigns_basics_unit_3",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.campaigns_fields.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-03",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A product launch has a parent campaign with email, event and ads campaigns below it. Marketing says the parent shows no totals, and the event cost is missing. How do you fix it?",
+    "answer": "These are two separate problems.\n\n**No totals on the parent.** A campaign has pairs of fields: *Actual Cost* is only this campaign, *Total Actual Cost in Hierarchy* is this campaign plus everything below it. Users are looking at the first kind. The \"in Hierarchy\" fields also need **field-level security**, or nobody sees them. So I'd grant access, and put them on the layout and in the reports.\n\n**Event cost missing.** The hierarchy total adds up only the **standard Actual Cost field**. If the event team created custom fields such as `Venue_Cost__c` and `Catering__c`, those are ignored. A formula field that adds them up won't help either, because it isn't the standard field. I'd use a before-save flow that writes the sum into Actual Cost:\n\n```text\n{!$Record.Venue_Cost__c} + {!$Record.Catering__c} + {!$Record.Travel__c}\n```\n\nThen I'd check that each child really has the Parent Campaign filled in, and that the campaigns use the same currency as expected.\n\nFor the launch report I'd show the hierarchy cost next to the hierarchy won amount, so management sees one line per launch.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/HTViewSolution?id=000233568",
+      "https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000anHOW0A2"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-04",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A lead came from a trade show, later received the monthly newsletter, and was then converted. The deal is credited to the newsletter. Why, and what would you change?",
+    "answer": "On conversion, Salesforce fills **Primary Campaign Source** on the opportunity with the campaign the person joined **most recently**. The newsletter was last, so it won. It doesn't matter that the person ignored it.\n\nThe history isn't lost. On conversion the campaign member records move to the contact, so the trade show is still there.\n\n**What I'd change:**\n\n1. **Agree the rule with marketing.** Usually it's \"the latest campaign where the person responded\", not just the latest one.\n2. **Automate it.** An after-save flow on new opportunities finds the primary contact's campaign members with `HasResponded = true`, sorts them by first responded date, and updates Primary Campaign Source. If there is none, leave the standard value.\n3. **Question the newsletter.** Adding 50,000 people to a campaign every month makes all attribution noisy. Often the email tool already has those numbers.\n\nIf they want to share the credit between several campaigns, a single field can never do that. Then I'd look at Customizable Campaign Influence.\n\nI'd test with a lead that has several campaigns, and with an opportunity created from an existing contact, because that path has no conversion.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sales.leads_notes.htm&type=5",
+      "https://thespotforpardot.com/2024/07/31/how-to-customize-primary-source-on-opportunities-with-salesforce-flow/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-05",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "The team comes back from a trade show with 3,000 badge scans in a spreadsheet. Many are existing customers. How do you get them into Salesforce so sales can follow up on Monday?",
+    "answer": "The risk is creating 3,000 leads when 1,000 are already contacts. Then reps call customers as if they were strangers.\n\n1. **Clean the file.** One row per email, split the names, mark the hot ones from the booth notes.\n2. **Prepare the campaign.** Statuses such as Visited Booth, Asked for Demo and Had Meeting, all marked as responded.\n3. **Match before loading.** Compare emails with existing contacts first, then with open leads. That gives three lists: contacts, known leads, new people.\n4. **Load.** Known people get only a **campaign member** row, with no changes to their record. New people become leads, then campaign members.\n5. **Route.** Existing customers go to their account owner. New leads go through the assignment rules. If I use Data Loader, I must set the assignment rule in its settings, or all leads belong to me.\n6. **Prioritise.** \"Asked for Demo\" gets a task due Monday. \"Visited Booth\" goes to an email follow-up.\n\nTwo checks before I press the button: load 20 rows first and look at them, and ask about **consent**. A badge scan isn't permission to send marketing email everywhere, so I'd have the legal rule confirmed and set the opt-out fields.\n\nNext year I'd ask for a scanning app that writes to Salesforce directly.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/campaign_basics/campaigns_basics_unit_3",
+      "https://help.salesforce.com/s/articleView?id=sales.leads_notes.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-06",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "expert",
+    "role": "developer",
+    "question": "A webinar platform sends attendance to Salesforce every hour, sometimes the same people twice. Write the Apex that adds or updates the campaign members.",
+    "answer": "A person can be a member of a campaign only once, so a plain insert fails on the second delivery. I look up who is already there, then update or insert.\n\n```apex\npublic with sharing class WebinarAttendance {\n    public static List<Database.UpsertResult> save(Id campaignId, Map<Id, String> statusByContact) {\n        Map<Id, CampaignMember> members = new Map<Id, CampaignMember>();\n        for (CampaignMember m : [\n            SELECT Id, ContactId, Status\n            FROM CampaignMember\n            WHERE CampaignId = :campaignId AND ContactId IN :statusByContact.keySet()\n        ]) {\n            members.put(m.ContactId, m);\n        }\n        List<CampaignMember> changes = new List<CampaignMember>();\n        for (Id contactId : statusByContact.keySet()) {\n            String status = statusByContact.get(contactId);\n            CampaignMember m = members.get(contactId);\n            if (m == null) {\n                m = new CampaignMember(CampaignId = campaignId, ContactId = contactId);\n            } else if (m.Status == status) {\n                continue;\n            }\n            m.Status = status;\n            changes.add(m);\n        }\n        return Database.upsert(changes, false);\n    }\n}\n```\n\nPoints I'd raise:\n\n- **Safe to repeat.** Sending the same data twice changes nothing the second time.\n- **Partial success.** One bad row doesn't stop the rest. I log the errors from the results.\n- **`HasResponded` is read-only.** Salesforce sets it from the status, so I never write it.\n- **Check the status first.** An unknown status isn't rejected. The member gets the campaign's default status. So I'd compare with `CampaignMemberStatus` for the campaign and report anything unknown.\n- **Don't go backwards.** If \"Registered\" arrives after \"Attended\", ignore it. That needs a ranking of the statuses.\n- **Leads** work the same way with `LeadId`.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_campaignmember.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-07",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company runs campaigns in 12 countries, each with its own naming and structure. The CMO wants one return-on-investment report by region, product and channel. How do you design it?",
+    "answer": "**Use the hierarchy for \"belongs to\", and fields for \"is about\".** That is the main decision.\n\n- **Hierarchy, three levels:** global programme, country programme, single activity. The limit is five levels, and I wouldn't use them all.\n- **Fields on every campaign:** region, country, product line and channel as picklists. If region is a level in the tree, you can't also report by product without building a second tree.\n\n**Make the data the same everywhere**\n\n- Record types per activity (event, webinar, email, ads), each with standard member statuses created by a flow.\n- The name is built by a flow from the fields, such as `2027-DE-Webinar-Sensors`. People don't type it.\n- Actual cost is required before a campaign can be set to Completed. No cost, no return on investment.\n\n**Define the calculation once**\n\n```text\n(Value Won Opportunities - Actual Cost) / Actual Cost\n```\n\nAnd write down which model gives credit. The primary campaign source gives everything to one campaign, influence models share it. If you mix them, two countries show the same deal and the totals don't add up.\n\n**Access:** each country edits its own campaigns, the global team sees all.\n\n**Rollout:** two pilot countries for a quarter. I'd move only campaigns from the current year. Cleaning up ten years of old campaigns costs a lot and nobody reads the result.\n\nI'd also warn the CMO that long sales cycles make this quarter's campaigns look bad, so compare campaigns of the same age.",
+    "origin": "ai",
+    "refs": [
+      "https://deselect.com/blog/salesforce-campaign-hierarchy-structure-reporting-best-practices/",
+      "https://help.salesforce.com/HTViewSolution?id=000233568",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sales.campaigns_influence_customizable_understanding.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "camp-08",
+    "cloud": "sales-cloud",
+    "topic": "Leads & Campaigns",
+    "level": "trick",
+    "role": "developer",
+    "question": "An integration creates campaign members with Status = \"VIP Attended\". The API returns success, but in Salesforce they all show \"Sent\". There is no flow or trigger. Why?",
+    "answer": "\"VIP Attended\" isn't a status **of that campaign**. Normally you'd expect an error for a wrong picklist value, but `CampaignMember.Status` behaves differently. If the value isn't valid for the campaign, the API uses the campaign's **default status** and reports success. Here the default is Sent.\n\n`HasResponded` follows the status, so these people also count as not responded, and sales doesn't call them.\n\n**Fix the data:** add the status to the campaign, tick Responded if it counts, and send the members again.\n\n**Fix the integration:**\n\n```sql\nSELECT Label, HasResponded, IsDefault\nFROM CampaignMemberStatus\nWHERE CampaignId = :campaignId\n```\n\nCheck the value against this list before sending, and stop with a clear message if it's missing. For a new campaign, create the statuses first and the members after that.\n\nThe lesson I'd mention: \"success\" from an API means the record was saved, not that it was saved the way you meant. For a new integration I'd always read a few records back.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/object_reference/sforce_api_objects_campaignmember.htm",
+      "https://developer.salesforce.com/docs/atlas.en-us.object_reference.meta/api/sforce_api_objects_campaignmemberstatus.htm"
+    ],
+    "scenario": true
+  }
+]

@@ -1,0 +1,703 @@
+[
+  {
+    "id": "data-cloud-26",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A retailer drops a CSV of store purchases into Amazon S3 every night. How do you bring it into Data 360, and what do you ask first?",
+    "answer": "I'd ask three things first: does each row have a unique ID, does the file hold only new rows or everything, and which date says when the purchase happened?\n\nThen the setup:\n\n1. Create the Amazon S3 connection in Data 360 setup and test it.\n2. Create a data stream: choose CSV, the folder and the file name. A wildcard such as `purchases_*.csv` picks up dated files.\n3. Set the category to **Engagement**, with the purchase ID as primary key and the purchase date as event time.\n4. Choose the refresh mode:\n\n| File contains | Mode |\n|---|---|\n| New and changed rows only | Upsert |\n| The complete data set each time | Full refresh, which replaces everything |\n\n5. Turn on \"Refresh only new files\", so old files aren't imported again each night.\n6. Schedule it for after the file lands. Times are in UTC.\n7. Map the DLO to the right DMOs.\n\nCommon problems are a missing header row, a blank primary key, and choosing full refresh when the file holds only one day, which wipes the history.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-awss3-data-stream.html",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_data_stream_edit_settings.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=c360_a_data_stream_schedule.htm&amp=&type=5&amp=&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-27",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A sales rep says a customer ordered this morning, but Lifetime Spend on the Contact still shows yesterday's number. What do you check?",
+    "answer": "First I'd explain that this may be normal. The field is filled by a chain of scheduled jobs, not updated live, so I'd follow the chain and find where the new order stopped.\n\n1. **Order data**: did this morning's order reach Data 360? Check the data stream's last refresh, then search for the order in Data Explorer.\n2. **Link to the customer**: is the order tied to the right person? A new customer may not be unified until identity resolution runs.\n3. **Calculated insight**: when did it last run? They run every 1, 6, 12 or 24 hours, or manually. If it ran before the order arrived, the total is old.\n4. **Copy field enrichment**: has the sync to the Contact field run since then, and did it have errors?\n\nIf every step is healthy, it's a timing question. I'd ask the rep's manager how fresh the number needs to be. For most teams, \"updated every morning\" is fine, and I'd say so in the field's help text.\n\nIf they need it sooner, I could run the insight more often, but that costs more credits. I wouldn't let reps edit the field by hand, because the next sync overwrites it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_schedule_a_calculated_insight_in_data_cloud.htm&amp=&language=en_US&amp=&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_enrichment_considerations.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-28",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A new marketing analyst can log in to Salesforce but can't see any segments or data in Data 360. How do you fix it?",
+    "answer": "Data 360 access is separate from normal CRM access, so a profile or role alone isn't enough. I'd check in this order:\n\n1. **Permission set.** Does the analyst have a Data 360 permission set? Data 360 User is mainly for viewing. Someone who builds segments and activations needs the marketing or activation manager type of set. Data 360 Architect gives broad access, so I wouldn't hand it to an analyst.\n2. **Data space.** Is the permission set enabled for the data space they work in? This is under Data Space Scopes on the permission set. If the segments are in an \"EMEA\" data space and the user has only the default one, the page looks empty.\n3. **Data space selector.** Are they looking at the right data space on screen?\n4. **Access policies.** If the org uses Data 360 governance policies, one of them may be hiding objects or fields.\n\nThe permission set names have changed more than once (Data Cloud Admin became Data Cloud Architect, for example), so I'd check the list in Setup rather than rely on an old guide.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_userpermissions.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=005131350&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-enrichments/grant-permissions-to-data-cloud"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-29",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "basic",
+    "role": "qa",
+    "question": "You need to test that a customer who exists in CRM, the web shop and the loyalty system became one unified profile. Which tools do you use and what do you check?",
+    "answer": "| Tool | Use it for |\n|---|---|\n| Data Explorer | Browsing the rows of a DLO, DMO or insight with simple filters, no code |\n| Profile Explorer | Seeing one unified profile with its attributes and related data |\n| Query Editor | SQL checks across many records |\n\nMy test for one customer, \"Maria Lopez\":\n\n1. In **Data Explorer**, find her three source rows in the `Individual` DMO. If one is missing, the problem is ingestion or mapping, not matching.\n2. Check her emails and phones in the contact point DMOs, and that each points to the right individual.\n3. After identity resolution runs, check the link object. All three source IDs should have the same unified ID.\n4. In **Profile Explorer**, confirm the name follows the reconciliation rule and all her contact points are there.\n\nI'd also test people who should **not** match: a father and son with the same name and address, or two people sharing an office phone. Wrong merges do more damage than missed ones, because someone could see another person's data.\n\nFor volume, I'd use Query Editor to count source individuals against unified individuals, and look at the profiles with the most linked records.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_query_editor.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_profile_explorer.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp=&language=en_US&amp=&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-30",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A 40-person distributor with one Salesforce org has duplicate accounts and wants total spend on the Account. They ask if they need Data 360. What do you say?",
+    "answer": "Probably not for those two problems. I'd solve them with what they already have.\n\n- **Duplicates**: matching rules and duplicate rules, plus a one-off clean-up and merge. Data 360 wouldn't fix this anyway. It links records under a unified profile but leaves the duplicate accounts in CRM.\n- **Total spend**: a roll-up summary field on Account if the amounts are on opportunities, or a small flow or integration if they come from the finance system.\n\nThen I'd ask some questions to see whether there's a bigger need behind it:\n\n- How many systems hold customer data, and do they share an ID?\n- Do you want to act on web, email or purchase behaviour, not just store it?\n- Are you planning AI agents that need this data?\n\nIf the answers are \"one system, no, no, no\", Data 360 adds cost, credits to watch and another skill to learn. If they have an online shop, a loyalty app and a marketing tool that all see the customer differently, it starts to make sense.\n\nI'd say this openly. Existing Salesforce customers can start with Data 360 for free, so they can try one small use case before spending money.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/data/",
+      "https://trailhead.salesforce.com/content/learn/modules/data-and-identity-in-salesforce-cdp/get-to-know-unified-profiles",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-31",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A bank runs three campaigns: mortgage, credit card and savings. Many customers qualify for all three but should get only one offer. How do you build it?",
+    "answer": "I'd use a **waterfall segment**. It's a priority list of existing segments, and each customer lands only in the highest one they qualify for.\n\n1. Ask the business for the priority, for example mortgage, then credit card, then savings.\n2. Build the three segments normally. They must all use the same Segment On object (Unified Individual here) and be active.\n3. Create the waterfall segment and add them in priority order.\n4. Activate the subsegments, together or one at a time. Activating them together into one data extension means the journey can branch on which one the customer is in.\n\nWhy not add \"exclude mortgage\" to the card segment and \"exclude mortgage and card\" to savings? It works for three, but every new campaign means editing all the others, and someone will miss one.\n\nLimits to know:\n\n- A waterfall holds up to 20 segments.\n- It can't include nested segments.\n- Rapid publish isn't available, so it won't suit a campaign that must react within an hour or so.\n\nOne thing I'd warn the client about: low-priority campaigns get smaller audiences. If savings gets only 2,000 people instead of 30,000, that's the design working, not a bug.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-segmentation-in-data-360/match-segment-types-to-your-use-case",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_activation_for_a_segment.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_activate_waterfall_segment.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-32",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "A retailer installed the Web SDK. Page views arrive in Data 360, but none of them link to known customers, even after customers log in. What's missing?",
+    "answer": "The SDK gives each browser an anonymous device ID. Page views carry only that ID, so Data 360 needs a second event that says \"this device belongs to this customer\".\n\nI'd check these in order:\n\n1. **Identity events on login.** The site must send a profile event when the user logs in, such as `partyIdentification` with the CRM or loyalty ID, or `contactPointEmail`. This is the most likely gap, because installing the SDK doesn't do it for you.\n2. **Schema and data streams.** Those events must be in the web connector schema, with their own profile data streams.\n3. **Mapping.** The ID should map to `Party Identification`, with Party pointing to the individual.\n4. **CRM side.** The same ID must also exist in Party Identification for CRM records. Matching needs the same type, name and number on both sides. \"CRM ID\" and \"CRM_ID\" as the name won't match.\n5. **Ruleset.** There must be a match rule that uses Party Identification, and it must have run since the login.\n6. **Consent.** The SDK sends nothing until consent is given, so I'd test with consent accepted.\n\nI'd tell the business that visitors who never identify themselves stay anonymous, and that the device ID doesn't carry over to another browser.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/blogs/2026/06/understanding-the-data-360-web-sdk",
+      "https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-web-connector-data-mappings.html",
+      "https://help.salesforce.com/s/articleView?id=002718161&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-33",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Country arrives as 'US', 'USA' and 'United States' from three sources, and segments miss people. Where do you clean it: formula field, streaming transform or batch transform?",
+    "answer": "I'd fix it at the source first if I can, because then every system benefits. If not, I'd pick the simplest option that does the job.\n\n| Option | Good for | Watch out for |\n|---|---|---|\n| Formula field on the data stream | Simple row-level fixes with a few values | Has to be repeated on each stream. Existing rows need a full refresh |\n| Streaming data transform | SQL clean-up as records arrive | Must write to a different object than it reads from |\n| Batch data transform | Joins to a lookup table, several sources, aggregation | Runs on a schedule, so results aren't immediate |\n\nFor three spellings, a formula field on each stream that turns them all into `US` is enough.\n\nIf there were 200 variants across ten sources, I'd load a small mapping table (raw value, clean value) and join to it in a batch transform.\n\nThen I'd map the **clean** field to the DMO, not the raw one, and keep the raw value in the DLO so problems can be traced.\n\nCleaning has to happen before identity resolution too, since address matching uses country. After the change I'd refresh, rerun identity resolution and compare segment counts before and after.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_cleansing_data.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/batch-data-transforms-in-data-cloud-quick-look/get-started-with-batch-data-transforms-in-data-360",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_streaming_transform_overview.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-34",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Customers who opted out are still in the audience Data 360 sends to the email tool. How do you find the cause and stop it?",
+    "answer": "This is a compliance issue, so I'd **pause the activation first** and investigate after.\n\nThe key point is that you shouldn't assume Data 360 removes opted-out people by itself. You have to bring in the consent data and apply filters.\n\n**Checks**\n\n1. Is consent data ingested at all, from every system where people can opt out?\n2. How old is it? If opt-outs load weekly and the segment publishes daily, there's a gap of several days.\n3. Is it mapped to the consent objects, such as Contact Point Consent, and tied to the right email address?\n4. Does the **activation** have a contact point filter on consent status?\n5. Does one person have two emails, with the opt-out on only one of them?\n\n**Fix**\n\n- Add a consent filter on the contact point in the activation. An activation template helps here, because every new activation then gets the same filter.\n- Load opt-outs more often than you publish.\n- Keep the email tool's own unsubscribe and suppression lists on as a second check.\n\nThen I'd test with known people: one opted in, one opted out, and one with mixed consent across two emails.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_contact_point_filtering.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sf.c360_a_omni_activate.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_activation_template.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-35",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "What is a data graph, and when would you use one instead of querying the DMOs directly?",
+    "answer": "A data graph joins several DMOs ahead of time and stores the result as one JSON-style record per customer. You choose a primary DMO, usually Unified Individual, then add related objects and only the fields you need.\n\nWithout it, showing a customer with their orders, cases and loyalty tier means joining several DMOs on every request. With it, you fetch one ready-made record by ID.\n\n| | Standard data graph | Real-time data graph |\n|---|---|---|\n| Refresh | On a schedule, or streaming within minutes | Continuous |\n| Use for | Prompt grounding, profile lookups | Web personalisation, real-time segments and insights |\n\n**Use a data graph when**\n\n- an app or prompt template needs the same customer picture again and again\n- you look customers up by key and need a quick answer\n\n**Query the DMOs when** the question changes each time, such as an ad hoc analysis.\n\nWatch-outs: keep it small, because a real-time graph has a size limit per record and every extra field adds cost. And the data is only as fresh as the last refresh, unless you ask for a live read on a standard graph, which is slower and uses more credits.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_graphs.htm&type=5",
+      "https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/data-cloud-query-api-reference/c360a-api-data-graphs-overview.html",
+      "https://trailhead.salesforce.com/content/learn/modules/real-time-use-cases-in-data-cloud/explore-real-time-features-in-data-cloud"
+    ]
+  },
+  {
+    "id": "data-cloud-36",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A service director wants a Salesforce dashboard of unified customers by region and spend band, on 3 million profiles. How do you deliver it?",
+    "answer": "Standard Salesforce reports can run on DMOs and calculated insights, so I wouldn't start with an external tool. But I also wouldn't point a report at 3 million raw profiles.\n\n1. Ask which decisions the dashboard supports.\n2. Build a **calculated insight** that does the heavy work: number of customers and total spend, with region and spend band as dimensions.\n3. Create a summary report on the insight and add the charts to a dashboard.\n4. Give viewers a Data 360 permission set and access to the data space. Without that, they see errors or empty charts.\n\nLimits to tell the director about:\n\n- A report shows up to 2,000 rows on screen and exports up to 50,000, so it isn't a way to extract the full list. That's what a segment and activation are for.\n- Joined reports and historical trending aren't available on Data 360 data.\n- You can't build a custom report type on a calculated insight.\n- The numbers are as fresh as the last insight run.\n\nIf they need complex analysis, several sources in one view or a large audience of viewers, I'd move to Tableau or CRM Analytics on the same insight.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=analytics.rd_dc_reports_dashboards_limits.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.data_cloud_reports_dashboards.htm&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-37",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "expert",
+    "role": "architect",
+    "question": "A European customer asks for all their data to be erased. Their data is in CRM, an ecommerce system, Snowflake (zero copy) and Data 360. How do you design the process?",
+    "answer": "Deleting from Data 360 alone isn't enough. If the record is still in a source, the next load can bring it back. So I'd design one process that covers every system, with Data 360 as one step.\n\n1. **Find the person.** Use the unified profile and its link object to list every source record ID.\n2. **Delete at the sources**: CRM, ecommerce and Snowflake. Data that is only federated must be removed in Snowflake itself.\n3. **Delete in Data 360** through the **Consent API** with the `ShouldForget` action. With identity resolution, submit the **source** individual IDs, not the unified one.\n4. **Delete downstream**: data extensions, ad audiences and files that earlier activations created.\n\nWhat the Data 360 request covers:\n\n- It removes the individual and records directly related through the individual's ID. A DMO that isn't directly related to Individual is **not** cleaned, so I'd check the model for those.\n- It runs asynchronously and is repeated at 30, 60 and 90 days to catch data added later.\n\nThings I'd raise with the client: cached copies of federated tables need a full refresh, free-text notes and documents can hold personal data, and finance may have to keep invoices by law. Legal decides that part, not the project team.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_deletion_request.htm&type=5",
+      "https://developer.salesforce.com/docs/platform/api-rest/guide/resources-consent-cdp-params.html",
+      "https://architect.salesforce.com/docs/architect/decision-guides/guide/data-360-interoperability.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-38",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "expert",
+    "role": "architect",
+    "question": "The daily email goes out at 7am, but its audience is often built on yesterday's data because each Data 360 job has its own schedule. How do you fix it?",
+    "answer": "The jobs depend on each other, but their schedules don't know that. If ingestion runs late, the segment still publishes on time with old data.\n\nThe right order is: data stream refresh, identity resolution, calculated insight, segment publish, activation.\n\n**Option 1: space out the schedules.** Files at 1am, insight at 4am, segment at 5am. Easy, and fine if run times are steady. It breaks silently on the day a file is late.\n\n**Option 2: orchestrate with Flow.** My choice here, since the 7am deadline is fixed.\n\n1. Build an autolaunched flow with the Data 360 actions in order.\n2. After each action, pause the flow.\n3. A record-triggered flow on each job's record publishes a platform event when the job finishes, and that resumes the main flow.\n4. If a job fails, or hasn't finished by a cut-off such as 6am, alert the team and stop. Sending nothing is usually better than sending to the wrong people.\n\n**Checks before building**\n\n- Measure how long each step really takes for a week, on the largest day too.\n- Manual identity resolution runs are capped per day, so the flow shouldn't rerun it over and over.\n- Turn off the old schedules. Otherwise jobs run twice and use credits twice.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_orchestrate_a_workflow_in_customer_data_platform.htm&language=en_US&type=5",
+      "https://admin.salesforce.com/blog/2023/create-workflows-in-data-cloud-using-flow",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_processing_frequency.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-39",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "expert",
+    "role": "consultant",
+    "question": "A manufacturer has accounts in two CRM orgs and an ERP, 200,000 in total, with names like 'Acme Ltd' and 'ACME Limited'. They want to market to buyers at their best accounts. Design it.",
+    "answer": "The unit here is the company, not the person, so I'd run identity resolution on **Account** as well as on Individual.\n\n**Matching accounts**\n\n1. Look for a shared identifier first, such as a D-U-N-S or tax number. Load it into **Party Identification** and match on it exactly. The type, name and number must be identical across all three sources.\n2. For accounts without one, match on **account name plus location**. Name alone would join unrelated companies.\n3. Use Source Priority for reconciliation, probably with the ERP first for legal name and address.\n\n**Best accounts**\n\n- Build a calculated insight for 12-month revenue per unified account, including orders from the ERP.\n- Segment on **Unified Account** where revenue is over the agreed figure.\n\n**Reaching the buyers**\n\n- Activate with **Account Contact** as the membership, filter to buyer roles, and add consent filters on the contact points.\n\n**Questions I'd ask before building**\n\n- Are \"Acme UK\" and \"Acme Germany\" one customer or two? Matching finds the same company. It doesn't replace an account hierarchy.\n\nI'd test the rules on one country first and have the sales team review 100 matched accounts. The main risk is joining two separate companies, because then revenue and targeting are both wrong.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_identity_resolution_unify_individuals.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_unify_partyidentifier.htm&type=5",
+      "https://www.salesforce.com/blog/b2b-d360-segment-account-ha/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-40",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "expert",
+    "role": "developer",
+    "question": "Three months after go-live you find the orders stream uses 'Last Modified Date' as its event time, so revenue is overstated. Insights and segments depend on it. How do you repair it?",
+    "answer": "Each time an order changes, its event time changes, so Data 360 stores another row with the same order ID instead of updating the first. The event time field can't be edited after setup, so the stream has to be replaced.\n\n**Contain it**\n\n- Prove it: count rows against distinct order IDs in Query Editor. Then pause activations that use the wrong numbers.\n\n**Replace it**\n\n1. Create a new data stream from the same source, with **Order Created Date** as event time and the same primary key.\n2. Load the full history and check counts and totals against the source system.\n3. In a quiet window, remove the old DLO's mapping and map the new DLO to the same DMO. Don't leave both mapped, or orders are counted twice.\n4. Rerun identity resolution if it's affected, then the insights, then the segments. Compare with finance before restarting activations.\n5. Delete the old stream and DLO.\n\n**What blocks step 3 or 5**\n\nMappings can't be removed while something depends on them. The error lists many dependencies, but not all: source priority in reconciliation rules, Lightning pages and reports have to be checked by hand.\n\nBecause the DMO stays the same, insights and segments should need little or no rebuilding. I'd rehearse it all in a sandbox first and budget the credits for reloading.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005227575&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_delete_a_data_stream.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000394823&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-41",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "expert",
+    "role": "architect",
+    "question": "A healthcare provider puts patient data in Data 360. Marketing may use age band and city but must never see diagnosis. Care staff may. How do you secure it?",
+    "answer": "I'd start with the best control: **does diagnosis need to be here?** If care staff can see it in the clinical system, I'd leave it out of the data stream.\n\nIf it is needed, I'd use layers:\n\n1. **Data space**: keep care data in its own data space, and give marketing one that never receives the diagnosis object.\n2. **Tags**: classify fields, for example PHI on diagnosis and PII on email. Tags carry over to objects derived later, but tags added afterwards must be propagated by hand.\n3. **Access policies**: allow PHI-tagged fields only for users with a care custom permission, and mask them for others. I'd check the org for a default \"Allow All\" policy, since it has to go before finer rules mean anything.\n4. **Derived fields**: give marketing an age band, not date of birth.\n\n**Where policies don't fully protect you**\n\n| Path | Problem |\n|---|---|\n| Copy field enrichment | Runs in system mode, so secure the CRM field too |\n| Data graph | Row-level policies on its DMOs aren't applied |\n| Apex SOQL on DMOs | No field or record-level checks |\n| Agents | Dynamic masking isn't applied, so limit what the retriever returns |\n\nA segment can leak as well. An audience called \"Diabetes patients\" tells marketing the diagnosis without showing the field.",
+    "origin": "ai",
+    "refs": [
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data360_security_architecture",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=analytics.tua_governance.htm&type=5",
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/datacloudinapex.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-42",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "expert",
+    "role": "architect",
+    "question": "A travel company wants its home page banner to change in the same visit, based on what the customer just clicked and their loyalty tier. Can Data 360 do it, and how?",
+    "answer": "Yes, but not with normal segments. A standard or even rapid segment refreshes in hours. This needs the **real-time layer**.\n\n**Design**\n\n1. **Web SDK** captures clicks and login events.\n2. A **real-time data graph** on Unified Individual holds only what the banner needs: loyalty tier, home airport, recent searches.\n3. **Real-time identity resolution** links the visit to the known profile once the customer logs in.\n4. **Real-time insights or segments** on that graph work out things like \"viewed Spain three times in this visit\".\n5. A personalisation layer, such as Salesforce Personalization, asks for the decision and shows the banner.\n\nSlow-moving data stays in batch.\n\n**Constraints**\n\n- Real-time features need their own add-on, so I'd check the licence before promising it.\n- Real-time segments can't use exclusion criteria or nested batch segments, and they have no population count.\n- The graph has a size limit, so three years of bookings won't fit.\n- Anonymous visitors have no loyalty tier. They need a default banner.\n\nI'd also set a time limit on the page: if no answer comes back quickly, show the default.\n\nAnd I'd ask whether \"next visit\" would be good enough. If so, batch segments are cheaper and simpler.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/real-time-use-cases-in-data-cloud/explore-real-time-features-in-data-cloud",
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-segmentation-in-data-360/match-segment-types-to-your-use-case",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_processing_frequency.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-43",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "trick",
+    "role": "developer",
+    "question": "You activate a Data Cloud-triggered flow that creates a task when churn score is above 80. 40,000 customers are already above 80, but no tasks appear. Is the flow broken?",
+    "answer": "Probably not. The flow starts when a **record changes**, not when a condition happens to be true. Activating it doesn't go back over existing records, so those 40,000 don't fire.\n\nThe usual next idea is to refresh the data stream or republish the insight. That doesn't work either. Only new or changed records raise an event, so a refresh that gives the same scores triggers nothing.\n\nThere's a second trap. With the option \"only when a record is updated to meet the condition\", the flow runs when a score goes from below 80 to above it. A customer who moves from 85 to 90 won't trigger it.\n\n**What I'd do**\n\n- Leave the flow for changes from now on.\n- Handle the 40,000 as a separate one-off: publish a segment of customers above 80 and process that audience in batches.\n- Ask the business first. Nobody can work 40,000 tasks, so I'd start with the highest scores or largest accounts.\n\nIf some **new** changes don't fire either, I'd check that the flow points to the right data space and object, and look for very large records. Records above the 128,000 character limit can be skipped without an obvious error.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.flow_concepts_trigger_data_cloud.htm&amp=&type=5",
+      "https://help.salesforce.com/s/articleView?id=005314323&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=001731541&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-44",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "trick",
+    "role": "architect",
+    "question": "A CIO says: 'Data 360 is a lakehouse, so once it's live we can switch off Snowflake.' How do you answer?",
+    "answer": "I'd say no, at least not as a goal for this project. The first half is true: Data 360 is built on lakehouse technology. But that doesn't make it a replacement. Salesforce itself says Data 360 isn't a replacement for Snowflake and that the two complement each other.\n\n| | Data warehouse | Data 360 |\n|---|---|---|\n| Main job | Company-wide analytics, finance, data science | Acting on customer data in CRM, marketing and AI |\n| Data | Everything: finance, supply chain, HR | Mostly customer-related |\n| Users | Analysts and data engineers | Sales, service and marketing teams |\n| Strengths | Free-form modelling and heavy SQL | Identity resolution, segments, activation, use inside Salesforce |\n\nMoving payroll or supply chain reporting into Data 360 would cost credits and gain nothing.\n\nWhat I'd propose instead:\n\n- Keep Snowflake as the company's analytics store.\n- Use zero copy so Data 360 reads the customer tables there without another pipeline.\n- Share unified profiles and segments back to Snowflake for the analysts.\n\nThen I'd ask what is behind the question. If it's cost, there may be real savings: duplicate customer pipelines, a separate CDP, or custom segment-export jobs. Those are fair things to retire. I'd list them with numbers instead of promising to remove the warehouse.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/data/partners/snowflake/",
+      "https://www.salesforce.com/data/",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-45",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "trick",
+    "role": "developer",
+    "question": "Your Agentforce agent has 8,000 claim documents in a search index. Asked 'How many claims were rejected last month?', it gives a different wrong number each time. Do you increase the retriever's result count?",
+    "answer": "No. That treats it as a search problem, but it's a **counting** problem.\n\nA retriever returns the passages most similar to the question, up to a set number. If it returns 20 chunks, the model sees 20 pieces of 8,000 documents and guesses from those. Returning 200 only makes the guess slower and more expensive.\n\n**The fix is to use structured data for structured questions:**\n\n- If claims are CRM records, give the agent an action that counts them. The standard Query Records with Aggregate action does counts and sums on one object. For anything more specific, I'd write a flow or Apex action with fixed filters.\n- If claims are in Data 360, use a calculated insight for claims by status and month, and an action that reads it.\n- If the status exists only inside the PDFs, extract it into a field first, then count the field.\n\n**Then split the work clearly in the agent's instructions:**\n\n| Question | Source |\n|---|---|\n| \"How many\", \"total\", \"average\" | Query action |\n| \"Why was claim 1042 rejected?\" | Retriever, filtered to that claim |\n\nI'd test with questions where I already know the answer, and tell the agent to say it can't answer rather than estimate a number.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_ai_retriever.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sf.copilot_actions_ref_query_records_with_aggregate.htm&type=5",
+      "https://www.salesforce.com/customer-stories/agentforce-for-dot-com-implementation/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-01",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is Data 360 (formerly Data Cloud), and how is it different from the normal CRM database?",
+    "answer": "Data 360 is Salesforce's data platform for bringing customer data from many systems together and making it usable in CRM, marketing, analytics and AI. It was called Data Cloud until 14 October 2025, when it was renamed. The rename didn't change the functionality, and you'll still see \"Data Cloud\" in some screens and docs.\n\n| | CRM database | Data 360 |\n|---|---|---|\n| Built for | Day-to-day transactions: users creating and editing records | Large volumes of data from many sources, analysed and unified |\n| Storage | Standard and custom objects | A lakehouse built on Apache Iceberg and Parquet |\n| Objects | `Account`, `Order__c` | Data lake objects (`__dll`) and data model objects (`__dlm`) |\n| Writes | DML from UI, Flow, Apex | Ingestion through data streams, not DML on data model objects |\n\nThe usual flow is: connect, ingest or federate, map to a common model, unify identities, build insights and segments, then act on the result.\n\nExample: a retailer has contacts in Sales Cloud, orders in an ecommerce system and clicks from its website. Data 360 links them to one person, works out lifetime spend, and shows that to a service rep or an agent. I wouldn't use it to replace the CRM as the place where users edit records.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_cloud.htm&type=5",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html",
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/datacloudinapex.html"
+    ]
+  },
+  {
+    "id": "data-cloud-02",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Explain data stream, DSO, DLO and DMO.",
+    "answer": "They are the steps data goes through from source to usable model.\n\n| Term | What it is |\n|---|---|\n| Data stream | The connection that brings one source object or file into Data 360, with its refresh settings |\n| Data Source Object (DSO) | The raw staging copy, in the source's own format. You rarely work with it, and current docs mostly show the name as a lineage field |\n| Data Lake Object (DLO) | The stored object, still shaped like the source. For federated data it is a reference to the external table |\n| Data Model Object (DMO) | The harmonised layer. DLO fields are mapped to it, so all sources share one shape |\n\nExample: Contacts from CRM and customers from an ecommerce file arrive through two data streams, so there are two DLOs with different field names. I map both to the standard `Individual` DMO, plus `Contact Point Email` for the email address. Everything after that (identity resolution, insights, segments) works on the DMOs.\n\nA DLO can feed more than one DMO. I'd use a standard DMO wherever one fits, and create a custom DMO only when nothing does.",
+    "origin": "ai",
+    "refs": [
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html",
+      "https://www.salesforce.com/en-us/wp-content/uploads/sites/4/Data-Harmonization-Unification.pdf?bc=DB",
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_map_custom_data_model_objects.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "data-cloud-03",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are the Profile, Engagement and Other categories on a data stream, and why does the choice matter?",
+    "answer": "You choose a category when you create the data stream, and you can't change it after saving, so a wrong choice normally means rebuilding the stream.\n\n- **Profile**: who someone or something is. Customers, leads, accounts, employees.\n- **Engagement**: things that happen at a point in time. Email opens, web clicks, purchases. It needs an event time field.\n- **Other**: everything else, usually reference data such as products or stores.\n\nIt matters for three reasons:\n\n- A DMO takes its category from the first DLO mapped to it, and that limits what you can map later. For example, an Engagement DLO can map only to an Engagement DMO.\n- Streaming insights need an Engagement DMO as their main object.\n- For Engagement data, the event time field must never change for a record. If I pick something like \"Last Updated Date\", the same primary key arrives with a new date and is stored as an extra record, so I get duplicates.\n\nSo for orders I'd use the order created date as event time, not the modified date. If the data has no fixed date, Salesforce's advice is to use Other instead of Engagement.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_category.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=005227575&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_mapping_best_practices.htm&type=5"
+    ]
+  },
+  {
+    "id": "data-cloud-04",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "basic",
+    "role": "developer",
+    "question": "What are the main ways to get data into Data 360?",
+    "answer": "I'd group them by source:\n\n- **Salesforce connectors**: CRM orgs, Marketing Cloud Engagement and others, with little setup.\n- **Cloud storage**: Amazon S3, Google Cloud Storage and similar, usually scheduled file loads.\n- **Web SDK and Mobile SDK**: behaviour events from sites and apps.\n- **Ingestion API**: a REST API for your own systems. MuleSoft also has a connector built on it.\n- **Zero copy federation**: query data that stays in Snowflake, Databricks and so on, without ingesting it.\n\nThe Ingestion API has two modes, and interviewers often ask for the difference:\n\n| | Streaming | Bulk |\n|---|---|---|\n| Format | JSON, small payloads (200 KB per request) | CSV files (up to 150 MB each) |\n| Use for | Events and small changes as they happen | Large periodic loads and history |\n| Timing | Processed asynchronously, about every 3 minutes | Runs as a job |\n\nFor the API you first create an Ingestion API connector, upload an OpenAPI (`.yaml`) schema that describes the objects, and then create the data stream from it.\n\nI'd choose by how fresh the data really needs to be. Streaming costs more credits, so a nightly order file is fine if the business only acts on it once a day.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/data/data-cloud-int/references/data-cloud-ingestionapi-ref/c360-a-api-get-started.html",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data360_integration_patterns_and_practices.html",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-connectors-and-integrations/create-a-data-connection-strategy"
+    ]
+  },
+  {
+    "id": "data-cloud-05",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is identity resolution, and what is the difference between match rules and reconciliation rules?",
+    "answer": "Identity resolution finds records from different sources that belong to the same person (or account) and links them under one unified profile. You configure it in a ruleset.\n\n- **Match rules** decide **which** records belong together. All criteria inside one rule must be true (AND). If you have several rules, any one of them is enough (OR).\n- **Reconciliation rules** decide **which value to show** when linked records disagree. The options are Last Updated, Most Frequent and Source Priority. You set a default and can override it per field.\n\nExample:\n\n- CRM has \"Robert Smith\", bob@acme.com\n- Ecommerce has \"Bob Smith\", BOB@acme.com\n\nA match rule of fuzzy first name + exact last name + normalised email links them. Then Source Priority with CRM on top makes the unified first name \"Robert\".\n\nOne detail people miss: reconciliation doesn't apply to contact points. If the two records had different emails, the unified profile would keep both, and you choose which one to use at activation. The source records are linked, not merged or overwritten.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_match_rules.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_reconciliation_rules.htm&language=en_US&type=5",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html"
+    ]
+  },
+  {
+    "id": "data-cloud-06",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What are segments and activations? Walk me through sending a segment to Marketing Cloud Engagement.",
+    "answer": "A **segment** is a filtered audience, for example \"customers who spent over 500 in the last 90 days\". An **activation** sends that audience, with chosen attributes, to an **activation target** such as Marketing Cloud Engagement, cloud storage or an ad platform.\n\nSteps:\n\n1. Connect the Marketing Cloud Engagement business unit to Data 360.\n2. Create an activation target that points to that business unit.\n3. Create the segment. Choose what to segment on (usually Unified Individual) and drag in the filters.\n4. Set the publish schedule. Standard publish runs every 12 or 24 hours. Rapid publish runs every 1 or 4 hours but only looks at the last 7 days of engagement data.\n5. Create the activation: pick the target, the contact point (email or phone), any extra attributes to send, and full or incremental refresh.\n6. Publish. The first successful publish creates a data extension in Marketing Cloud Engagement, which Journey Builder can then use.\n\nThe difference in one line: the segment says who, the activation says where they go and what data goes with them. A segment with no activation just sits in Data 360.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_create_marketing_cloud_activation.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=c360_a_publish_segment.htm&language=en_US",
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-segmentation-in-data-360/manage-segment-lookback-schedules-and-publish"
+    ]
+  },
+  {
+    "id": "data-cloud-07",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a data space and when would you create more than one?",
+    "answer": "A data space is a logical partition inside one Data 360 instance. It separates data, metadata and processes such as segments and insights, typically by brand, region or business unit. Every org starts with a **default** data space, and everything belongs to it until you create others.\n\nHow it works in practice:\n\n1. Create the data space in Data 360 setup.\n2. Add the relevant DLOs to it, with a filter if needed. The same DLO can go into several data spaces with different filters, for example `Region = EMEA` in one and `Region = APAC` in the other.\n3. Map and build the model, identity resolution and segments inside that data space.\n4. Give users access through permission sets, using the Data Space Scopes setting.\n\nI'd create more than one when two brands must not see each other's customers, or when each region has its own marketing team and rules. I wouldn't create one per department just to keep things tidy, because each space adds more configuration and permissions to look after. Extra data spaces can also need an add-on licence, so I'd check the contract first.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_data_spaces.htm&amp=&language=en_US&amp=&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-govern-and-secure/govern-and-secure-your-data",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-enrichments/grant-permissions-to-data-cloud"
+    ]
+  },
+  {
+    "id": "data-cloud-08",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Calculated insights vs streaming insights: when do you use each? Show a calculated insight.",
+    "answer": "| | Calculated insight | Streaming insight |\n|---|---|---|\n| Processing | Batch, on a schedule (1, 6, 12 or 24 hours) or manual | Continuous, over a rolling time window |\n| Data | Any modelled data, including long history | Engagement events as the main object |\n| Use in segments | Yes | No |\n| Typical use | Lifetime spend, RFM score | \"Three failed payments in 10 minutes\", then a data action |\n\nLifetime spend per unified customer:\n\n```sql\nSELECT\n  UnifiedIndividual__dlm.ssot__Id__c AS customer_id__c,\n  SUM(ssot__SalesOrder__dlm.ssot__GrandTotalAmount__c) AS lifetime_spend__c\nFROM ssot__SalesOrder__dlm\nJOIN IndividualIdentityLink__dlm\n  ON ssot__SalesOrder__dlm.ssot__SoldToCustomerId__c = IndividualIdentityLink__dlm.SourceRecordId__c\n  AND IFNULL(ssot__SalesOrder__dlm.KQ_SoldToCustomerId__c, '') = IFNULL(IndividualIdentityLink__dlm.KQ_SourceRecordId__c, '')\nJOIN UnifiedIndividual__dlm\n  ON IndividualIdentityLink__dlm.UnifiedRecordId__c = UnifiedIndividual__dlm.ssot__Id__c\nGROUP BY customer_id__c\n```\n\nThe `SUM` is the measure and the `GROUP BY` field is the dimension. To use it in a segment on Unified Individual, that ID has to be a dimension. The unified and link object names vary by org and ruleset, so I'd copy them from the org.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/customer-data-platform-insights-using-sql/review-sql-examples",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_insights.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/customer-data-platform-insights/learn-about-customer-data-platform-insights"
+    ]
+  },
+  {
+    "id": "data-cloud-09",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "You have Contacts from CRM and customers from an ecommerce system. How do you set up identity resolution between them?",
+    "answer": "Most of the work is in the mapping. If that is wrong, no rule will fix it.\n\n1. **Map both sources to the same DMOs.** Person details go to `Individual`. Email goes to `Contact Point Email`, phone to `Contact Point Phone`.\n2. **Fill the Party field** on each contact point. It is the foreign key back to `Individual`, so a missing or wrong Party means the email belongs to nobody.\n3. **Map shared IDs to `Party Identification`** if both systems hold the same loyalty number or external ID. It matches on identification type, name and number together.\n4. **Create the ruleset** on Individual, and turn off automatic runs while I'm still testing.\n5. **Add match rules**, strict ones first (see the table).\n6. **Set reconciliation rules**, for example Source Priority with CRM first for name. Last Updated is available only if the last modified date is mapped.\n7. **Run it and check** the consolidation rate, then open some unified profiles and see whether the linked records really are the same person.\n\n| Rule | Criteria |\n|---|---|\n| 1 | Party Identification: same loyalty number |\n| 2 | Fuzzy first name + exact last name + normalised email |\n| 3 | Fuzzy first name + exact last name + normalised phone |\n\nI'd avoid a rule on email alone, because families and shared inboxes would be joined into one person.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_match_rules.htm&amp=&language=en_US&amp=&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_required_data_mappings.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-10",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "How do you query Data 360 data from Apex?",
+    "answer": "There are three options:\n\n- **SOQL on DMOs** (`__dlm`): simplest for a small filtered read.\n- **`sfsqlquery` namespace**: runs Data 360 SQL. Salesforce now recommends it for querying Data 360 from Apex. `SqlQueueable` handles large results in chained jobs.\n- **`ConnectApi.CdpQuery`**: the older way. You'll see `queryAnsiSqlV2` in existing code.\n\n```apex\n// SOQL on a DMO\nList<ssot__SalesOrder__dlm> orders = [\n    SELECT ssot__Id__c, ssot__GrandTotalAmount__c\n    FROM ssot__SalesOrder__dlm\n    WHERE ssot__SoldToCustomerId__c = :customerId\n    LIMIT 50\n];\n\n// Data 360 SQL through ConnectApi\nConnectApi.CdpQueryInput input = new ConnectApi.CdpQueryInput();\ninput.sql = 'SELECT ssot__Id__c FROM ssot__Individual__dlm LIMIT 10';\nConnectApi.CdpQueryOutputV2 output = ConnectApi.CdpQuery.queryAnsiSqlV2(input);\nfor (ConnectApi.CdpQueryV2Row row : output.data) {\n    System.debug(row.rowData[0]); // same order as the SELECT list\n}\n```\n\nThings to watch with SOQL on DMOs:\n\n- It counts as a callout, so uncommitted DML earlier in the transaction can cause an exception. Query first, then do the DML.\n- It is read only. There is no DML on DMOs, and relationship queries aren't supported, so I'd use SQL when I need joins.\n- Batch Apex can't use a `QueryLocator` on DMOs, but an `Iterable` works.\n- Queries can consume credits, so I'd avoid running them on every page load.\n- In tests, mock the results with `SoqlStubProvider` and `Test.createSoqlStub`.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/datacloudinapex.html",
+      "https://developer.salesforce.com/docs/data/data-cloud-query-guide/guide/dc-apex-query.html",
+      "https://developer.salesforce.com/docs/platform/apex-ref/references/apex-ref/apex-connectapi-cdpquery-static-methods.html"
+    ]
+  },
+  {
+    "id": "data-cloud-11",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "What is a data action, and how is it different from an activation?",
+    "answer": "A **data action** sends an event when something changes in Data 360. An **activation** sends a list of people from a published segment.\n\n| | Data action | Activation |\n|---|---|---|\n| Trigger | A DMO record change or a streaming insight | Segment publish |\n| Sends | One event per match | An audience with attributes |\n| Goes to | Platform Event, Webhook, Marketing Cloud Engagement, Amazon Kinesis | Marketing, ad and storage targets |\n| Use for | Reacting quickly to one customer | Campaigns |\n\nExample: alert the account owner when a customer has three failed payments in 10 minutes.\n\n1. Build a streaming insight that counts failed payments per customer in a 10-minute window.\n2. Create a data action target of type Salesforce Platform Event.\n3. Create the data action: choose the target, the streaming insight, and a rule such as count is 3 or more.\n4. In the CRM org, build a platform event-triggered flow that creates a task for the owner.\n\nIf the result stays inside Salesforce, I'd also consider a **Data Cloud-triggered flow**, which starts directly from a DMO or calculated insight change and needs less setup. For an external system I'd use the webhook target and check its signature with the secret key Salesforce generates.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_action_target_in_customer_data_platform.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_data_actions_CDP.htm&amp=&language=en_US&amp=&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.flow_concepts_trigger_data_cloud.htm&amp=&type=5"
+    ]
+  },
+  {
+    "id": "data-cloud-12",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A Salesforce CRM data stream has started failing, or a new custom field doesn't show up in it. How do you troubleshoot?",
+    "answer": "Missing permissions are a very common cause, so that's where I'd look after the error log.\n\n1. Open the data stream, go to **Refresh History** and download the error log. It names the object and field.\n2. Check that the field still exists in Object Manager. A deleted or renamed field gives an invalid field error.\n3. Check the **Data Cloud Salesforce Connector** permission set in the source org. It needs Read and View All Records on the object, and Read on each field being ingested. New custom fields don't get this automatically.\n4. Check that this permission set is still assigned to the **Platform Integration User**. If every CRM stream failed at once, this is the likely cause. Don't assign it to other users, because that can block the permissions streaming needs.\n5. Once access is fixed, add the field to the data stream, map it to the DMO, and refresh.\n\nIf the stream works but **values look old**, I'd check two more things:\n\n- A new formula field in the data stream isn't filled in for rows already ingested. Run a full refresh.\n- Periodic full refresh is off by default on new CRM streams, so I'd turn it on only if incremental refresh isn't enough, since it costs credits.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005299092&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000395797&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_data_stream_edit_settings.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-13",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you show Data 360 data on a Contact record? Compare related list and copy field enrichments.",
+    "answer": "Both are called enrichments, and you set them up from the object in Object Manager.\n\n| | Related list enrichment | Copy field enrichment |\n|---|---|---|\n| What it does | Queries Data 360 when the page loads | Copies a value into a real CRM field |\n| Good for | Showing rows, such as recent web visits or orders | One value, such as lifetime spend or churn score |\n| Usable in reports and Flow | Not as a CRM field | Yes, it's a normal field |\n| Freshness | Near real time | As of the last sync |\n| Credits | Every time a user loads the page | On the initial copy and each sync |\n\nSo for \"show the last 10 orders\" I'd use a related list. For \"route the case if lifetime value is over 10,000\" I'd use a copy field, because Flow needs a stored value.\n\nWatch-outs for copy fields:\n\n- The sync overwrites what is in the target field, and the old value can't be recovered. I'd create a new field just for it and make it read-only for users.\n- It runs in system mode and copies to all matching records, so I'd set field-level security on the target field.\n- You can create only one enrichment per source object and target object pair, so I'd plan all the fields together.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_enrichment_considerations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_enrich_your_org_with_data_and_insights.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_enrichment_considerations_cost.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "data-cloud-14",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "intermediate",
+    "role": "qa",
+    "question": "A segment returns zero people, or far fewer than expected. How do you find the cause?",
+    "answer": "I'd work from the data towards the segment, one step at a time.\n\n1. **Is the data there?** Check in Data Explorer or Query Editor that the DMO has records and the fields hold the values I'm filtering on. \"US\" and \"USA\" are different values.\n2. **Lookback window.** This is a common cause of a zero count. Engagement data is limited to the lookback period, so an order from last year is ignored if the window is 90 days. Records with an empty event time are left out too. A rapid segment sees only the last 7 days of engagement data.\n3. **One filter at a time.** Use the population breakdown, or remove filters one by one, to see where people drop out.\n4. **AND/OR and containers.** Two conditions in one container must be true on the same related record. In separate containers they can be true on different records.\n5. **Join path.** Check the DMO relationship and the path used, and confirm the key fields are really populated.\n6. **Order of runs.** If the filter uses a calculated insight, check that identity resolution ran, then the insight, then the segment. Otherwise the insight may hold old data.\n\nIf the **segment is right but the activated count is lower**, I'd look at the activation: contact point selection, membership filters, consent exclusions and the business unit. People with no usable email can't be sent to an email target.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_container_basics.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000395460&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_activation_for_a_segment.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-15",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "expert",
+    "role": "architect",
+    "question": "The client's orders and web events are in Snowflake. Would you use zero copy or ingest the data into Data 360?",
+    "answer": "I'd decide per dataset, not once for everything. The questions are how fresh it must be, how often it's queried, and who pays for compute.\n\n| Option | Good when | Watch out for |\n|---|---|---|\n| Live query federation | Few queries, data must be current | Can be metered on rows accessed per query, plus Snowflake compute |\n| Accelerated (cached) federation | Many queries on data that changes slowly | Refresh is 15 minutes to 7 days, so data can be stale. Incremental refresh doesn't remove deleted rows |\n| File federation (Iceberg/Parquet) | Very large tables, same cloud and region | The source and catalog must support it |\n| Ingestion | Data needed for real-time use, or that must be governed in Data 360 | Storage, ingestion credits and another pipeline |\n\nFor this client I'd probably:\n\n- Accelerate the **orders** table with a daily refresh, plus a periodic full refresh to clear deleted rows, because segments and insights read it many times.\n- Leave **raw web events** in Snowflake and expose a summary view, so queries don't scan billions of rows.\n- Ingest live web behaviour through the Web SDK if marketing wants to react within the session.\n\nI'd also check early whether any segments need rapid publish, because rapid segments don't support federated data. To send unified profiles and insights back to Snowflake, I'd use a **data share**, which is the outbound side of zero copy. How live federation is metered depends on whether the contract uses Data Services credits or Flex Credits, so I'd check the contract and rate card. Then I'd run a small proof of concept and measure credits in Digital Wallet before committing.",
+    "origin": "ai",
+    "refs": [
+      "https://architect.salesforce.com/docs/architect/decision-guides/guide/data-360-interoperability.html",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html",
+      "https://help.salesforce.com/s/articleView?id=004652693&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-16",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "expert",
+    "role": "architect",
+    "question": "After go-live, some unified profiles contain hundreds of source records. What went wrong and how do you fix it?",
+    "answer": "That is overmatching: the rules are linking people who aren't the same. The usual reason is a shared or dummy value, and matching is transitive. If A matches B on email and B matches C on phone, all three become one profile, even if A and C have nothing in common.\n\n**Find it**\n\n- Build the \"outlier unified profiles\" calculated insight from Salesforce's troubleshooting docs to list profiles with the most source records.\n- Look at what they share. Typical finds are `noreply@company.com`, `0000000000`, a store's own phone number, or one family email.\n\n**Fix the data**\n\n- Clean the bad values at source, or blank them with a formula field in the data stream, then re-ingest.\n\n**Fix the rules**\n\n- Never match on email or phone alone. Add name to it.\n- Move from low to high precision on fuzzy matching.\n- Remove rules that add little but cause bad links.\n\n**Test safely**\n\n- Create a second ruleset, compare consolidation rates and sample profiles, then switch.\n\nBefore changing the live ruleset I'd warn the team about two effects. A rule change makes the whole ruleset reprocess, which uses credits. And when profiles split, some unified IDs change, so anything that stored them, such as an external system, needs refreshing.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_optimize.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=005466201&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.c360_a_resolution_troubleshooting_ci_outlier_unified_profiles.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-17",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "expert",
+    "role": "architect",
+    "question": "Credit consumption is much higher than planned. How do you investigate and bring it down?",
+    "answer": "Data 360 is billed on usage: units processed × a multiplier for that usage type. So I need to know which usage type is high before changing anything.\n\n**Investigate**\n\n- Open **Digital Wallet** and break usage down by type and by day. Look for a jump that matches a release or a new segment.\n- Separate production from sandbox. Sandbox usage is charged to the production org's credits, and replicated data streams start ingesting straight away.\n\n**Usual causes and fixes**\n\n| Cause | Fix |\n|---|---|\n| Insights refreshing hourly when used daily | Move to daily. Cost is roughly volume × frequency |\n| Streaming where batch would do | Use batch, or widen the schedule |\n| Old segments still publishing | Deactivate them, set end dates |\n| Ingesting every field and all history | Bring only useful rows and columns |\n| Repeated edits to identity rules | Test on a small data set, since a ruleset change reprocesses everything |\n| Live federation queries scanning large tables | Filter at source, accelerate, or use file federation |\n| Related list enrichment on a busy page | Move it to a tab, or use a copy field |\n\nThe question I'd ask for each job is \"how often does someone act on this?\". If the campaign goes out weekly, an hourly insight is wasted.\n\nTo stop it happening again, I'd give each data stream and segment an owner, review Digital Wallet monthly, and estimate credits as part of design. I wouldn't quote multipliers from memory, because the rate card changes and contracts differ.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-credit-consumption-quick-look/get-started-with-data-cloud-credit-consumption",
+      "https://www.salesforce.com/blog/data-360-credit-feedback-loop/",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_cloud_sandbox_billing_considerations.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-18",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company has five Salesforce orgs. How would you design Data 360 for it?",
+    "answer": "My starting point is **one Data 360 instance shared through Data Cloud One**, not five instances. Five instances would mean five sets of mappings and identity rules, and five different versions of the customer.\n\n**How it works**\n\n- One org is the **home org**. It ingests, models and unifies the data.\n- The other four are **companion orgs**. They connect to the home org and use the shared data for segments, insights, enrichments and agents. They can't ingest or run identity resolution themselves.\n- You control what each companion sees by sharing specific **data spaces**.\n\n**Decisions to settle early**\n\n- **Which org is home.** It fixes the region where data is stored, and its admins can reach all the ingested data. Changing it later is difficult. I'd normally pick the main existing production org, or a new dedicated org if a central team needs neutral ownership.\n- **Residency.** If EU data must stay in the EU, that can justify a second instance, with data sharing between the two.\n- **Companions that already have Data 360.** They must be deprovisioned first, which deletes their data and metadata, so plan the migration.\n- **Credits.** Companion usage draws from the home org's credits, so agree who pays. Digital Wallet shows usage by org.\n\nI'd go for separate instances only for legal, residency or real business-unit independence. \"Each team wants its own\" isn't enough, because data spaces already cover that.",
+    "origin": "ai",
+    "refs": [
+      "https://architect.salesforce.com/docs/architect/decision-guides/guide/data-360-provisioning.html",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-one-quick-look/get-started-with-data-cloud-one"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-19",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you ground an Agentforce agent on thousands of PDF manuals, and what do you check when the answers are poor?",
+    "answer": "This is retrieval augmented generation: find the right passages first, then let the model answer from them.\n\n**Build**\n\n1. Connect the file store (for example Amazon S3) and create an **unstructured data lake object (UDLO)**, mapped to an unstructured DMO.\n2. Create a **search index**. It splits documents into chunks and stores an embedding for each one.\n3. Choose **hybrid search** for manuals. Vector search understands meaning but can confuse \"TX 400\" with \"TX 440\". Hybrid adds keyword matching.\n4. Create a **retriever** on the index, with filters (product, language), the fields to return and the number of results.\n5. Use the retriever in a prompt template, and add that as an action on the agent. For a simple case, an Agentforce Data Library sets up most of this for you.\n\n**When answers are poor**, I'd test the retriever alone first. That tells me whether the search or the prompt is at fault.\n\n| Symptom | Likely cause |\n|---|---|\n| Nothing comes back | Index not Ready, retriever version not activated, or the agent user lacks Data 360 or data space access |\n| Works for me, not for the agent | Permissions on the agent user |\n| Wrong product's manual | No filter on product or version |\n| Half an answer | Chunks cut through tables or steps, so change the chunking |\n| Right passages, wrong answer | Prompt instructions |\n\nChunking settings mostly can't be edited later, so I'd try two or three strategies on a sample with real user questions before indexing everything. I'd also turn on citations so users can check the source.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_search_index_ground_ai.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_ai_retriever.htm&language=en_US&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/search-index-types-data-cloud-quick-look/get-to-know-search-index-types-in-data-cloud"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-20",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you move Data 360 configuration from sandbox to production?",
+    "answer": "With a **DevOps data kit**. It's a container for Data 360 metadata such as data streams, DLOs, mappings, calculated insights and data graphs.\n\n1. Build and test in a Data 360 sandbox.\n2. Create a DevOps data kit in the data space where you built it, and add the components.\n3. Check the **publishing sequence**, so dependencies come first: data stream, then DMO mapping, then insight, then segment. If one component fails, the ones after it aren't deployed.\n4. Download the manifest and retrieve the metadata into a Salesforce DX project, or use a change set.\n5. Deploy to production, then deploy the data kit there.\n6. Check connectors. They can arrive inactive, so re-authenticate them and deploy the kit again.\n\n```text\nsf project retrieve start --manifest manifest/package.xml\nsf project deploy start --manifest package.xml\n```\n\nCommon failures:\n\n- The target org has no data space with the same prefix.\n- The source object in production is missing a field that exists in the sandbox, so schemas don't match.\n- The feature isn't supported in data kits yet. I'd check Salesforce's readiness matrix during design and keep a manual step list for the rest.\n\nDon't confuse this with a **standard data kit**, which is for packaging. ISVs build it in a Developer Edition org and put it in a managed package. The two types can't be swapped to update the same object.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-deploy_data_kit_using_cli.html",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_package_kits.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/data-360-sandboxes/bundle-data-360-configurations-into-a-devops-data-kit"
+    ]
+  },
+  {
+    "id": "data-cloud-21",
+    "cloud": "data-cloud",
+    "topic": "Data 360 Foundations and Ingestion",
+    "level": "expert",
+    "role": "developer",
+    "question": "Customer totals in a calculated insight are too high after a second source was added. What do you suspect?",
+    "answer": "I'd suspect a **key collision**. Two sources can use the same ID for different people. Customer `1002` in ecommerce and customer `1002` in the loyalty system both land in the `Individual` DMO, and a join on ID alone matches both. Clicks or orders then get counted more than once, or for the wrong person.\n\nData 360 handles this with a **fully qualified key**: the source key plus a **key qualifier** that says which source it came from. Key qualifier fields start with `KQ_`.\n\n**Fix**\n\n1. In each data stream, set a key qualifier on every DLO field that holds a key, primary **and** foreign. The order's customer ID needs the same qualifier as the customer's own ID.\n2. Include the qualifier in every join.\n3. Refresh the data and rerun identity resolution and the insight.\n\n```sql\nJOIN IndividualIdentityLink__dlm\n  ON ssot__SalesOrder__dlm.ssot__SoldToCustomerId__c = IndividualIdentityLink__dlm.SourceRecordId__c\n  AND IFNULL(ssot__SalesOrder__dlm.KQ_SoldToCustomerId__c, '')\n    = IFNULL(IndividualIdentityLink__dlm.KQ_SourceRecordId__c, '')\n```\n\nThe names of the unified and link objects vary by org and ruleset, so I'd copy them from the org. The `IFNULL` is there because a null qualifier never equals another null, and those rows would drop out.\n\nTo prove it, I'd group the identity link object by `SourceRecordId__c` and look for IDs that appear under more than one source. If there are none, I'd look at the next suspects: a join that multiplies rows (order to order lines, then summing the order total), or duplicate engagement rows caused by a changing event time field.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000395103&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_fully_qualified_keys.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/fully-qualified-keys-in-data-cloud-quick-look/learn-about-fully-qualified-keys"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-22",
+    "cloud": "data-cloud",
+    "topic": "Identity, Insights and Activation",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Identity resolution merges duplicates into one golden record, so can we use the unified ID as the permanent customer ID everywhere?",
+    "answer": "No, on both points.\n\n**It doesn't merge records.** The source records stay as they are. Identity resolution creates a unified profile and a link object that connects it to each source record. Salesforce describes it as a set of keys, not a golden record. Your duplicate Contacts in CRM are still there afterwards, so you still need duplicate rules and merging in CRM if you want those cleaned up.\n\n**The unified ID isn't permanent.** It can change when:\n\n- two unified profiles turn out to be the same person, so they join and only one ID survives\n- a profile splits after a rule or data change, so one part gets a new ID\n- you change the match rules\n\nSo I wouldn't store the unified ID in an ERP or data warehouse as the customer key.\n\nWhat I'd do instead:\n\n- Keep a stable business key, such as a customer number from the master system, and bring it in as Party Identification.\n- If an external system needs the unified ID, treat it as a lookup value and refresh it through the link object.\n- Use Source Priority reconciliation on ID fields, which Salesforce recommends to keep their values stable.\n\nIf the client really wants one mastered record that overwrites the others, that is a master data management (MDM) requirement, and I'd say so early.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/data-and-identity-in-salesforce-cdp/get-to-know-unified-profiles",
+      "https://help.salesforce.com/s/articleView?id=000395529&language=en_US&type=1",
+      "https://architect.salesforce.com/docs/architect/fundamentals/guide/data-360-architecture.html"
+    ]
+  },
+  {
+    "id": "data-cloud-23",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "trick",
+    "role": "architect",
+    "question": "Zero copy means no data is stored in Data 360 and it costs nothing, right?",
+    "answer": "Not quite. Zero copy means you don't build a pipeline to copy the data. It doesn't mean free, and it doesn't always mean nothing is held in Data 360.\n\n**On cost**\n\n- Live queries can be metered on **rows accessed**, which includes rows that are scanned and then filtered out. A segment that returns 100 people could be charged for millions of rows.\n- The external platform, such as Snowflake, also charges for its own compute.\n- How it's metered depends on whether you're on Data Services credits or Flex Credits, so I'd check the contract and rate card.\n\n**On storage**\n\n- With **acceleration** turned on, Data 360 keeps a cached copy and refreshes it on a schedule. The cache can be out of date, and refreshes use credits.\n- Even without acceleration, a DLO is created. It holds the definition and points to the external table.\n- Results you build from the data, such as calculated insights, unified profiles and segment membership, are stored in Data 360.\n\nThis matters for compliance. If someone says \"customer data never leaves Snowflake\", I'd correct that before the design is signed off, because cached rows and derived results do.\n\nI'd still recommend zero copy in many cases, because it avoids duplicate pipelines. I'd just estimate the query cost first.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=004652693&language=en_US&type=1",
+      "https://architect.salesforce.com/docs/architect/decision-guides/guide/data-360-interoperability.html",
+      "https://trailhead.salesforce.com/content/learn/modules/data-cloud-connectors-and-integrations/learn-about-connection-steps"
+    ]
+  },
+  {
+    "id": "data-cloud-24",
+    "cloud": "data-cloud",
+    "topic": "Governance, Cost and DevOps",
+    "level": "trick",
+    "role": "administrator",
+    "question": "We refreshed a Full Copy sandbox. Will it have our Data 360 data so we can test segments?",
+    "answer": "No. A Data 360 sandbox gets **metadata only**, whatever the sandbox type. Even with Full Copy, the CRM records are copied but the data in Data 360 is not.\n\nSo after a refresh you have the data streams, mappings and other supported configuration, but the DLOs are empty until something is ingested in the sandbox.\n\nWhat I'd do to test segments:\n\n1. Re-authenticate the connections and point them at test sources, not production ones.\n2. Load a small, realistic data set. A few thousand rows with known duplicates is enough to test identity resolution.\n3. Run it in order: ingest, identity resolution, insights, segment.\n4. Check the results against numbers I worked out beforehand.\n\nTwo more things people get caught by:\n\n- **It isn't free.** Sandbox usage draws on the production org's credits, and replicated data streams can start ingesting straight away. I'd turn off the ones I don't need on day one.\n- **Counts and performance won't match production.** A segment that works on 5,000 rows can behave differently on 50 million, so I'd plan a careful first run in production with the activation switched off.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=data.c360_a_data_cloud_sandbox.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=data.c360_a_data_cloud_sandbox_billing_considerations.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "data-cloud-25",
+    "cloud": "data-cloud",
+    "topic": "Zero Copy, Querying and AI Grounding",
+    "level": "trick",
+    "role": "developer",
+    "question": "My Apex queries a DMO using WITH USER_MODE, so field-level security and sharing are enforced. Correct?",
+    "answer": "No. For normal CRM objects that would be right, but DMOs behave differently.\n\nOn a DMO, `WITH USER_MODE` and `Security.stripInaccessible()` check **object-level access only**. The Apex guide says field-level security and record-level access aren't supported there. So this query can return a sensitive field to someone who shouldn't see it:\n\n```apex\n// Checks object access only, not fields or rows\nList<ssot__Individual__dlm> people = [\n    SELECT ssot__Id__c, ssot__BirthDate__c\n    FROM ssot__Individual__dlm\n    WITH USER_MODE\n    LIMIT 10\n];\n```\n\nIn **system mode** it's looser still: Apex can read DMOs in every data space, even if the user has no permission set for that data space.\n\nIt also catches people on newer versions. From API version 67.0 Apex runs in user mode by default, which can make you think DMO queries are now fully protected. They aren't.\n\nWhat I'd do:\n\n- Check access in code before returning data, for example with a custom permission.\n- Select only the fields the screen needs, and filter by the record the user is already allowed to open.\n- Keep sensitive data in a separate data space, or don't map it at all if nobody needs it.\n- Test as a low-privilege user.\n\nI'd recheck the docs each release, since this area is changing.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/datacloudinapex.html",
+      "https://help.salesforce.com/s/articleView?id=release-notes.rn_apex_default_user_mode.htm&amp=&release=262&amp=&type=5"
+    ],
+    "scenario": true
+  }
+]

@@ -1,0 +1,751 @@
+[
+  {
+    "id": "service-01",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the Service Cloud data model?",
+    "answer": "Case is the centre: linked to Account and Contact, with Status, Priority, Origin, Type, Owner (user or queue). Around it: Case Comments and the Case Feed (emails, posts), Knowledge articles attached to cases, Entitlements and Milestones for SLAs, Work Orders for field service, and Messaging Sessions / Chat Transcripts for digital channels. Queues own cases before an agent picks them up.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-02",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How do cases get created and routed?",
+    "answer": "Creation channels: manual, Email-to-Case (an email address forwards to Salesforce and creates a case, threading replies), Web-to-Case (HTML form), Experience Cloud portal, phone via CTI, chat / messaging. Routing: Case Assignment Rules (same as Lead, criteria to user or queue), or Omni-Channel which routes work items to available agents based on capacity and skills.\n\nSetup steps (Email-to-Case):\n\n- Setup → Email-to-Case → Enable, choose On-Demand.\n- New Routing Address: support@company.com, set Case Origin, Priority, Record Type, and the queue owner.\n- Salesforce gives you a long forwarding address; set your mail server to forward to it.\n- Verify the address; test by sending an email.\n- Enable Email Threading (Lightning threading tokens) so replies attach to the right case.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-03",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are Entitlements and Milestones?",
+    "answer": "An Entitlement is a record of what support a customer is owed (Gold support, 24x7), linked to an Account, Contact or Asset. An Entitlement Process is a timeline of Milestones (First Response in 1 hour, Resolution in 8 hours) with success actions, warning actions and violation actions. When a case is linked to an entitlement, milestones count down against business hours, and the Milestone Tracker on the case shows time remaining. It's how you enforce SLAs.\n\nSetup steps:\n\n- Setup → Entitlement Settings → Enable Entitlement Management.\n- Create Milestones (First Response, Resolution).\n- Create an Entitlement Process: add milestones with criteria and target times, set business hours.\n- Create Entitlement records on the Account with the process.\n- Add the Entitlement lookup and Milestone Tracker to the Case page.\n- Optionally a flow or Apex sets Case.EntitlementId automatically from the Account's active entitlement.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-04",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is Knowledge and how do agents use it?",
+    "answer": "Lightning Knowledge is the article base: article record types (FAQ, How-To), data categories for visibility and navigation, versions with draft/published/archived lifecycle, and translations. Agents see suggested articles in the case's Knowledge component based on case subject, attach an article to the case (which feeds article usage metrics), or insert it into an email. Articles can be exposed to customers through Experience Cloud and searched by SOSL with the KnowledgeArticleVersion object.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-05",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How does Omni-Channel work and how do you set it up?",
+    "answer": "Omni-Channel pushes work (cases, chats, leads, custom objects) to agents who are online in the Service Console, based on capacity and routing configuration.\n\n- Setup → Omni-Channel Settings → Enable.\n- Service Channels: one per object (Case).\n- Routing Configurations: priority and routing model (Least Active, Most Available, External Routing), plus capacity weight per work item.\n- Queues: assign a routing configuration to a queue; work in that queue is routed.\n- Presence Statuses (Available - Cases, Busy) and Presence Configuration per profile with total capacity.\n- Add the Omni-Channel utility to the console app.\n- Skills-based routing (optional): define skills, assign to agents, and attribute-based routing rules map case fields to required skills.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-06",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What is the Service Console and what do you configure in it?",
+    "answer": "A Lightning console app: workspace tabs and subtabs, a utility bar (Omni-Channel, Softphone, Macros, History), record page layouts tuned for agents (highlights panel, Case Feed, related record components), and quick actions. Configure: the app's navigation items, utility bar items, the Case Lightning page with Knowledge and Milestone components, macros for repetitive actions, quick text for canned responses, and keyboard shortcuts.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-07",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you build escalation and SLA breach handling?",
+    "answer": "Two layers. Case Escalation Rules: time-based rules (if not closed in 4 business hours for Priority High, reassign to Tier 2 queue and email the manager). Milestone violation actions on the entitlement process: field update to Escalated, email alert, task creation. For anything richer, a scheduled flow that finds cases with breached milestones (CaseMilestone.IsViolated = true) and calls an Apex action to post to Slack or open a Jira ticket.\n\nExample (query breached milestones):\n\n```apex\nList<CaseMilestone> breached = [\n    SELECT CaseId, MilestoneType.Name, TimeSinceTargetInMins\n    FROM CaseMilestone\n    WHERE IsViolated = true AND IsCompleted = false AND Case.IsClosed = false\n];\n```",
+    "origin": "doc",
+    "correction": {
+      "reason": "CaseMilestone has no TimeSinceTarget field, so the query would not compile. The fields are TimeSinceTargetInMins, TimeSinceTargetInHrs and TimeSinceTargetInDays.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/object_reference.pdf"
+      ],
+      "original": "Two layers. Case Escalation Rules: time-based rules (if not closed in 4 business hours for Priority High, reassign to Tier 2 queue and email the manager). Milestone violation actions on the entitlement process: field update to Escalated, email alert, task creation. For anything richer, a scheduled flow that finds cases with breached milestones (CaseMilestone.IsViolated = true) and calls an Apex action to post to Slack or open a Jira ticket.\n\nExample (query breached milestones):\n\n```apex\nList<CaseMilestone> breached = [\n    SELECT CaseId, MilestoneType.Name, TimeSinceTarget\n    FROM CaseMilestone\n    WHERE IsViolated = true AND IsCompleted = false AND Case.IsClosed = false\n];\n```"
+    }
+  },
+  {
+    "id": "service-08",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How does Service Cloud connect to Field Service?",
+    "answer": "A case that needs an on-site visit gets a Work Order (created from the case via quick action or flow), which becomes a Service Appointment that dispatchers schedule to a technician. For example, in a field-service app, the mobile technician completes the appointment, and an after-update trigger on ServiceAppointment updates the Case status and posts to the Case Feed so the service agent sees it without switching apps. Milestones on the case keep running until the technician marks the work complete.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-09",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design a support setup for 200 agents across three tiers, two languages, with chat and email, and 4-hour SLAs.",
+    "answer": "- Channels: Email-to-Case per language address; Messaging for Web (chat) with a pre-chat form capturing language and product.\n- Omni-Channel with skills: Language (EN, ES), Tier (1, 2, 3), Product. Attribute-based routing maps case fields to skills.\n- Queues per tier; escalation is a reassignment to the next tier's queue with a flow that adds the Tier 2 skill requirement.\n- Entitlement process: First Response 1 hour, Resolution 4 hours, business hours per region; warning at 75% posts to the agent.\n- Capacity: chats weight 1, emails weight 2, agents capacity 6; supervisors see Omni Supervisor.\n- Knowledge with data categories by product and language; Einstein Article Recommendations if licensed.\n- Macros and quick text for the top 20 responses.\n- Reports: SLA attainment by tier and language, first-contact resolution, backlog age.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "service-10",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you migrate a client from a legacy ticketing system to Service Cloud?",
+    "answer": "- Map statuses, priorities and categories to Salesforce picklists; agree what to archive vs migrate (typically open cases plus 2 years of closed).\n- Load Accounts and Contacts first with external Ids; then Cases with an external Id and the original created date preserved via the 'Create Audit Fields' permission.\n- Case comments and emails as CaseComment / EmailMessage rows linked by the external Id.\n- Knowledge articles via the article import tool (CSV + HTML zip).\n- Cut-over: freeze the old system, delta load, switch email forwarding to Email-to-Case.\n- Run both for a week read-only on the old side.",
+    "origin": "doc"
+  },
+  {
+    "id": "service-11",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "What is Messaging (in-app and web) and how does it differ from legacy Chat?",
+    "answer": "Legacy Live Agent chat is session-based: the conversation ends when the visitor leaves. Messaging for Web and In-App (Enhanced) is asynchronous and persistent: the customer can leave and return, it supports rich content, and it runs through the same Messaging Session object as WhatsApp and SMS, so one Omni-Channel setup handles all of them. Legacy Chat was retired on February 14, 2026, so everyone should be on Messaging, which Salesforce now calls enhanced Chat.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Legacy Chat was retired for everyone on February 14, 2026, not just for new orgs. Messaging for In-App and Web has since been renamed enhanced Chat.",
+      "sources": [
+        "https://trailhead.salesforce.com/content/learn/modules/migrating-from-legacy-chat-to-enhanced-chat/explore-enhanced-chat"
+      ],
+      "original": "Legacy Live Agent chat is session-based: the conversation ends when the visitor leaves. Messaging for Web and In-App (Enhanced) is asynchronous and persistent: the customer can leave and return, it supports rich content, and it runs through the same Messaging Session object as WhatsApp and SMS, so one Omni-Channel setup handles all of them. New implementations should use Messaging; Chat is retired for new orgs."
+    }
+  },
+  {
+    "id": "service-12",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you use Einstein / Agentforce in Service Cloud, and what would you tell a client about adoption?",
+    "answer": "Einstein Case Classification predicts fields on new cases; Article Recommendations suggest Knowledge; Reply Recommendations draft responses; Agentforce Service Agent handles conversations end-to-end using subagents (previously called topics), actions (Flows, Apex, prompt templates) and grounding in Knowledge and Data 360 (formerly Data Cloud). What I'd tell a client: start with case classification and article recommendations because they need only historical case data; put a Service Agent on a narrow set of subjects (order status, password reset) with a clean hand-off to a human; measure deflection and CSAT before expanding.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Agentforce topics are now called subagents, and Data Cloud was renamed Data 360 in October 2025.",
+      "sources": [
+        "https://www.salesforce.com/agentforce/legacy-guide/",
+        "https://www.salesforce.com/data/"
+      ],
+      "original": "Einstein Case Classification predicts fields on new cases; Article Recommendations suggest Knowledge; Reply Recommendations draft responses; Agentforce Service Agent handles conversations end-to-end using topics, actions (Flows, Apex, prompt templates) and grounding in Knowledge and Data Cloud. What I'd tell a client: start with case classification and article recommendations because they need only historical case data; put a Service Agent on a narrow set of topics (order status, password reset) with a clean hand-off to a human; measure deflection and CSAT before expanding."
+    }
+  },
+  {
+    "id": "service-13",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Do milestones count time when the case is in a Waiting on Customer status?",
+    "answer": "Only if you let them. Milestones keep counting until the entitlement process is stopped on that case, using the Stopped checkbox (IsStopped) on Case. The status doesn't do that on its own, so I use a record-triggered flow that ticks Stopped when the status becomes Waiting on Customer and clears it when it changes back. Forgetting this is a common reason SLA reports look terrible.",
+    "origin": "doc",
+    "correction": {
+      "reason": "There is no per-status pause setting on the entitlement process. The process is paused by the Stopped checkbox (IsStopped) on the case, which has to be set by a user or by automation.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_entitlements_implementation_guide.pdf",
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/object_reference.pdf",
+        "https://help.salesforce.com/s/articleView?id=service.entitlements_process_fields.htm&language=en_US&type=5"
+      ],
+      "original": "Only if you let them. Milestones keep counting unless the entitlement process is set to pause on certain statuses (Setup → Entitlement Process → Stopped or Paused settings, using the 'Entitlement Process Stopped' checkbox on Case or milestone criteria). Forgetting this is a common reason SLA reports look terrible."
+    }
+  },
+  {
+    "id": "service-14",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "If a case is assigned to a queue with Omni-Channel routing, can an agent still pick it manually from the list view?",
+    "answer": "Yes, unless you restrict it. Omni-Channel routes but doesn't lock; an agent can accept from the list. Some orgs hide the queue list view or use a validation rule to block manual owner changes on routed cases so the routing model's fairness holds.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "field-service-01",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the Field Service data model?",
+    "answer": "| Object | Role |\n| --- | --- |\n| Work Order | The job to be done, linked to Account, Case or Asset; has Work Order Line Items |\n| Work Type | Template: duration, skills required, products needed |\n| Service Appointment | The scheduled visit: Scheduled Start/End, Status, Assigned Resources |\n| Service Resource | A technician (or crew, or asset) with skills and a home territory |\n| Service Territory | Geographic area with operating hours; resources are members |\n| Assigned Resource | Junction between Service Appointment and Service Resource |\n| Skill / Skill Requirement | What a resource has and what a work type needs |\n| Operating Hours | Business hours per territory or resource |\n| Time Sheet, Product Consumed, Product Request | Labour and parts tracking |",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-02",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the difference between the Field Service managed package and the core objects?",
+    "answer": "The core Field Service objects (Work Order, Service Appointment, Service Resource) are part of the platform once you enable Field Service in Setup. The Field Service managed package (FSL namespace) adds the Dispatcher Console, the scheduling optimisation engine, scheduling policies, the Gantt, and the mobile app configuration. Most real implementations need the package; the core objects alone are enough for simple assignment.\n\nSetup steps:\n\n- Setup → Field Service Settings → Enable Field Service.\n- Install the Field Service managed package from the install link.\n- Assign FSL permission sets (Admin, Dispatcher, Resource, Mobile).\n- Create Operating Hours, Service Territories, Service Resources with skills and territory membership.\n- Create Work Types with duration and skill requirements.\n- Configure a Scheduling Policy and open the Dispatcher Console.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-03",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How does scheduling and optimisation work?",
+    "answer": "A Scheduling Policy is a weighted set of work rules (hard constraints: skills match, territory, availability, travel time limits) and service objectives (soft goals: minimise travel, prefer resource, ASAP). The scheduler evaluates candidate resources and slots for a Service Appointment against the policy. Optimisation runs the same logic over a whole day or week for a territory to re-sequence appointments, either on demand, scheduled nightly, or in-day for changes. Book Appointment (customer-facing slot picker) and Get Candidates (dispatcher view) use the same engine.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-04",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What does the Field Service mobile app give you?",
+    "answer": "An offline-first iOS/Android app for technicians: their schedule, work order details, Flows for on-site steps, signatures, photos, product consumption, time sheets, and knowledge. Configured with Mobile Settings, App Extensions, and quick actions. It's the right choice for standard work orders. A custom app, for example in React Native, makes sense only when you need things the standard app can't do, such as embedded Mapbox turn-by-turn, PDF plan mark-up, or multi-merchant payments.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-05",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Explain Service Appointment status lifecycle and how you customise it.",
+    "answer": "Default statuses: None → Scheduled → Dispatched → In Progress → Completed / Cannot Complete / Canceled. Transitions are configured in Field Service Settings → Service Appointment Life Cycle, where you define which status can move to which, and whether the mobile app shows the transition. Custom statuses map to one of the status categories. Automation hooks: an after-update trigger or flow on ServiceAppointment when Status changes; for example, to fire a Firebase push to the technician and to update the parent Case.\n\nExample (status change trigger handler):\n\n```apex\nfor (ServiceAppointment sa : newMap.values()) {\n    ServiceAppointment old = oldMap.get(sa.Id);\n    if (sa.Status != old.Status && sa.Status == 'Completed') {\n        completed.add(sa);\n    }\n}\nif (!completed.isEmpty()) CaseSyncService.markWorkComplete(completed);\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-06",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you set up skills-based assignment?",
+    "answer": "- Setup → Skills → create Skills (HVAC Level 2, Electrical Licence).\n- On each Service Resource → Skills related list: add skill with level and effective dates.\n- On each Work Type → Skill Requirements: skill and minimum level.\n- The Work Order created from that Work Type inherits the skill requirements.\n- The Scheduling Policy's 'Match Skills' work rule enforces it in Get Candidates and optimisation.\n- Reporting: a matrix report of resources by skill to find gaps.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-07",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How does the Dispatcher Console work and what do dispatchers actually do in it?",
+    "answer": "It's a Visualforce/Lightning console with three panes: the appointment list (unscheduled, in jeopardy, filtered), the Gantt (resources by row, time across, appointments as blocks), and the map. Dispatchers drag appointments onto resources, run Schedule or Get Candidates, run Optimize for a territory, and respond to alerts (SLA in jeopardy, resource absences). Custom actions and Gantt colouring rules are configurable. If the standard console is too heavy, a custom dispatch web app can replicate the core of this for a simpler, faster experience, with a WebSocket feed so multiple dispatchers see changes live.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-08",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you handle parts and inventory in Field Service?",
+    "answer": "Locations (warehouses, vans) hold Product Items (stock of Product2 at a location). Product Requests ask for parts; Product Transfers move them; Product Consumed records what was used on a work order. Serialized products track individual units. Return Orders handle returns. For example, for a contractor you can synchronise Product Items with the ERP inventory nightly and let technicians consume parts from their van location in the mobile app.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-09",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design Field Service for a national HVAC contractor: 300 technicians, 20 territories, emergency and planned work, SLAs, and parts on vans.",
+    "answer": "- Territories: 20 primary territories with operating hours; a parent region per timezone.\n- Resources: technicians with skills and territory membership; crews for large installs.\n- Work Types: Emergency (duration 2h, skill HVAC L1), Planned Maintenance (1h), Install (8h, crew).\n- Scheduling policies: Emergency policy (ASAP, ignore travel objectives), Standard (minimise travel, resource preference).\n- Entitlements on Accounts drive Work Order priority and Due Date; an in-jeopardy alert when scheduled end exceeds due date.\n- Optimisation: nightly for the next 3 days per territory; in-day optimisation triggered when an emergency comes in.\n- Parts: van Locations per resource; nightly Product Item sync with ERP; Product Request flow when the van lacks stock.\n- Mobile: FS mobile app with Flows for job steps and signature; offline priming set to 3 days.\n- Integrations: Platform Event on Service Appointment status change to the customer notification service.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "field-service-10",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "expert",
+    "role": "architect",
+    "question": "How do you keep scheduling performant and optimisation runs within limits?",
+    "answer": "- Keep territories reasonably sized (a few hundred appointments per optimisation run); split large metros.\n- Limit the optimisation horizon; 2–3 days in-day, 1–2 weeks planned.\n- Fewer, cleaner work rules; every extra hard rule multiplies candidate evaluation.\n- Avoid triggers on ServiceAppointment that make callouts synchronously; use async.\n- Schedule optimisation jobs off-peak and monitor in the Optimization Requests object.\n- Use Enhanced Scheduling and Optimisation (ESO), the newer engine, for better performance and multi-day work.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-11",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you build customer-facing appointment booking with Field Service?",
+    "answer": "Use the Book Appointment API (FSL.AppointmentBookingService in Apex, or the getAppointmentBookingSlots standard action over REST) from an Experience Cloud LWC or from the Node.js layer: pass the Service Appointment (or Work Order) and a scheduling policy, get back slots with grades, present them, write the chosen slot to the appointment's arrival window, then call FSL.ScheduleService. Add the Appointment Assistant for arrival tracking and a visual ETA page.\n\nExample (Apex):\n\n```apex\nTimeZone tz = TimeZone.getTimeZone('America/Chicago');\nList<FSL.AppointmentBookingSlot> slots = FSL.AppointmentBookingService.getSlots(\n    serviceAppointmentId, schedulingPolicyId, operatingHoursId, tz, false\n);\n// present slots; then save the chosen one, converted to UTC:\nFSL.AppointmentBookingSlot slot = slots[0];\nupdate new ServiceAppointment(\n    Id = serviceAppointmentId,\n    ArrivalWindowStartTime = slot.Interval.Start.addSeconds(tz.getOffset(slot.Interval.Start) / -1000),\n    ArrivalWindowEndTime = slot.Interval.Finish.addSeconds(tz.getOffset(slot.Interval.Finish) / -1000)\n);\nFSL.ScheduleResult res = FSL.ScheduleService.schedule(schedulingPolicyId, serviceAppointmentId);\n```",
+    "origin": "doc",
+    "correction": {
+      "reason": "The getSlots arguments were in the wrong order (scheduling policy comes before operating hours), and the code scheduled without first writing the chosen slot to the arrival window, so the customer's choice was ignored. The REST option is the getAppointmentBookingSlots standard action.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/field_service_dev.pdf"
+      ],
+      "original": "Use the Book Appointment API (FSL.AppointmentBookingService in Apex, or the Field Service Booking REST endpoint) from an Experience Cloud LWC or from the Node.js layer: pass the Service Appointment (or Work Order) and a scheduling policy, get back slots with grades, present them, then schedule the chosen slot with FSL.ScheduleService. Add the Appointment Assistant for arrival tracking and a visual ETA page.\n\nExample (Apex):\n\n```apex\nFSL.AppointmentBookingService bookingService = new FSL.AppointmentBookingService();\nList<FSL.AppointmentBookingSlot> slots = FSL.AppointmentBookingService.getSlots(\n    serviceAppointmentId, operatingHoursId, schedulingPolicyId, TimeZone.getTimeZone('America/Chicago'), false\n);\n// present slots; then:\nFSL.ScheduleResult res = FSL.ScheduleService.schedule(schedulingPolicyId, serviceAppointmentId);\n```"
+    }
+  },
+  {
+    "id": "field-service-12",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "expert",
+    "role": "architect",
+    "question": "Compare the standard Field Service mobile app with a custom React Native technician app: which would you choose today?",
+    "answer": "I'd start with the standard app and extend it with LWC-based App Extensions and Flows, and only go custom for the parts it genuinely can't do. A few years ago the standard app was weak on plan annotation and navigation, which pushed some teams to custom builds; today Field Service mobile supports LWC offline, deep links to external apps for navigation, and better offline priming, which closes much of the gap. A custom app's maintenance cost (two stores, OS updates, SDK upgrades) is real and should be justified per feature.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-13",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Can a Service Appointment exist without a Work Order?",
+    "answer": "Yes. Service Appointments have a polymorphic ParentRecordId that can point to a Work Order, Work Order Line Item, Account, Asset, Lead or Opportunity. Work Order is just the most common parent.",
+    "origin": "doc"
+  },
+  {
+    "id": "field-service-14",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "trick",
+    "role": "consultant",
+    "question": "If a technician's territory changes, do their already-scheduled appointments move?",
+    "answer": "No. Scheduled appointments keep their assigned resource until you reschedule or optimise. Territory membership only affects future candidate evaluation. Run optimisation for the affected days after a territory change to catch mismatches.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "service-x-01",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A new support agent is online in Omni-Channel, but no cases arrive, while colleagues in the same team get plenty. What do you check?",
+    "answer": "The routing works for the others, so I'd compare this agent with a colleague who gets work.\n\n1. **Presence status.** Is the status they selected linked to the Case service channel? \"Available\" for messaging only won't bring cases. They also need access to that status through a profile or permission set.\n2. **Queue membership.** Are they a member of the queue that the cases go to?\n3. **Capacity.** Their presence configuration sets a total capacity. If each case takes 5 units and their capacity is 3, nothing will ever fit.\n4. **Skills.** With skills-based routing, they need a service resource record with the right skills.\n5. **Declined work.** If they are the only agent available and declined an item, it isn't offered to them again until they go offline and come back.\n\nIf nobody was getting work, I'd look somewhere else first: does the queue have a **routing configuration**? Without one, Omni-Channel ignores the queue.\n\nTo see what really happened, I'd look at Omni Supervisor and the `PendingServiceRouting` records for waiting work, and `AgentWork` for what was offered to whom.\n\nFor new starters, the usual answer is a missing permission set or queue membership, so I'd add both to the onboarding checklist.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005226660&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000382420&language=en_US&type=1",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/service_presence_administrators.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-02",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Agents handle about 100 password reset cases a day. Each time they send the same email, set the reason and close the case. How do you speed this up without code?",
+    "answer": "I'd build a **macro**. It runs the same clicks in one go on the case the agent has open.\n\n1. Add the Macros utility to the Service Console app.\n2. Create a macro for Case with these steps: choose the password reset email template, set Case Reason to Password Reset, set Status to Closed, then submit.\n3. Put it in a shared folder so the whole team has it.\n4. Give the right permissions. This macro sends an email, which can't be undone, so users need the **Manage Macros Users Can't Undo** permission.\n\nI'd test it on a few cases first, because a wrong macro repeats the mistake 100 times a day.\n\n**Quick text** is the smaller sibling: it inserts a prepared sentence into an email or chat, and the agent still does the rest. I'd use that when the reply changes each time.\n\nIf ten reset cases are waiting together, a **bulk macro** can run on selected cases in a list view.\n\nThen I'd ask the bigger question: why are there 100 resets a day? A self-service reset link, or an article on the login page, removes the work. The macro only makes it faster.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.macros_create_lightning.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=macros_irreversible_macros.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.macros_create_bulk.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-03",
+    "cloud": "service-cloud",
+    "topic": "Knowledge & Self-Service",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A support manager says 30% of cases are simple \"how do I\" questions and wants fewer of them. What would you suggest?",
+    "answer": "This is **case deflection**: helping customers find the answer before they create a case.\n\nI'd do it in this order:\n\n1. **Find the top questions.** A report on closed cases by reason or product usually shows that a few topics cause most of the volume.\n2. **Write Knowledge articles** for the top 20. Short, in the customer's words, with the question as the title.\n3. **Publish them in a help center** on Experience Cloud, open without login if the content isn't sensitive.\n4. **Suggest articles while the customer types.** In the site, use the Contact Support Form together with the Case Deflection component. It searches as the customer writes and shows matching articles beside the form.\n5. **Later, add an AI agent** that answers from the same articles.\n\nTitles matter a lot. For guest users, the deflection search matches the article title only, not the body.\n\nTo measure it, Salesforce provides a Case Deflection dashboard with potential and confirmed deflections, and the most and least helpful articles. I'd also compare case volume per topic before and after.\n\nAnd I'd keep the contact button easy to find. Hiding it lowers the case count, but it also makes customers angry.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=experience.rss_case_deflection.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=analytics.networks_case_deflection_reporting.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-04",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A dispatcher says a job was dispatched, but the technician can't see it in the Field Service mobile app. What do you check?",
+    "answer": "I'd start on the service appointment, then move to the user, then to the app.\n\n**The appointment**\n\n- Is there an Assigned Resource, and is it this technician?\n- Are Scheduled Start and End filled in?\n- Is the parent a Work Order or Work Order Line Item? Appointments with another parent don't show on the Schedule tab unless you set up a custom list view.\n\n**The user**\n\n- Do they have the Field Service resource license and permission sets?\n- Can they see the record? With a private sharing model, the setting that shares dispatched appointments with assigned resources must be on.\n\n**The app**\n\n- Is the job inside the date range the schedule shows? A job three weeks away may simply be out of range.\n- Does the schedule use a custom list view that filters it out, for example by status?\n- Has the app synced? Pull to refresh, or run a full data sync if they were offline.\n\nA fast test is to log in as that technician in the browser and open the appointment. If they can't open it there, it's access. If they can, it's the mobile setup or sync.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005316353&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000380743&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=service.mfs_schedule_list.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-05",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Customers reply to case emails, but some replies open a new case instead of landing on the old one. How do you find the cause?",
+    "answer": "Salesforce links a reply to a case with **Lightning threading**. It first looks for a token in the subject or body. If there is none, it uses the email headers. A new case means both failed.\n\nI'd take three bad examples and compare the original outgoing email with the reply:\n\n- **No token in the outgoing email.** Check the Email-to-Case settings that insert the token. Emails sent from custom Apex or old templates often lack it. The old Case Thread ID merge field belongs to the retired Ref ID method, so templates need the new token field.\n- **Token removed.** The customer edited the subject, or their mail program cut the quoted text.\n- **Headers changed.** A mail gateway rewrote `Message-ID`, `References` or `In-Reply-To`. Likely if it began after a mail server change.\n- **Several support addresses.** One email sent to two routing addresses isn't supported and gives odd results.\n- **Sandbox only.** Tokens from before a refresh stop working because the org ID changed.\n\nThe fix is usually to put the token in both subject and body and leave header threading on as the backup.\n\nI wouldn't match on subject text, because \"Order problem\" from two customers would end up in one case.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.support_email_to_case_threading.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.email_threading_limitations.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.customizesupport_email_thread_update.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-06",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The SLA dashboard shows 70% of First Response milestones as violated, but agents say they answer on time. What is going on?",
+    "answer": "My first guess is that **nothing marks the milestone as completed**. Salesforce doesn't do it by itself. An agent can send the reply in 10 minutes, but the milestone keeps running until its completion date is set.\n\nI'd check one case: compare the time of the first outgoing email with the milestone's completion date.\n\n**Fix 1: complete it automatically.** An Apex trigger on EmailMessage (Salesforce publishes a sample) runs when an outgoing email is saved on a case, finds the open First Response milestone and sets the date:\n\n```apex\nfor (CaseMilestone cm : openMilestones) {\n    cm.CompletionDate = System.now();\n}\nupdate openMilestones;\n```\n\nDo the same for phone or chat replies, if they count as a first response.\n\n**Fix 2: check the hours.** The milestone uses its own business hours, then those of the entitlement process, then those on the case. If all are empty or 24x7, a Friday evening email is violated by Saturday.\n\n**Fix 3: check the order.** Milestones must be completed before the case closes. After that the case has left the process, and the date can't be changed.\n\nI'd agree with the manager what \"first response\" means. An automatic \"we got your email\" message shouldn't complete it. And I'd mark the old numbers as unreliable instead of trying to repair them.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=entitlements_milestones_trigger.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000393989&language=en_US&type=1",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_entitlements_implementation_guide.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-07",
+    "cloud": "service-cloud",
+    "topic": "Knowledge & Self-Service",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "An article is published and agents can open it, but customers in the portal can't find it. What are the likely reasons?",
+    "answer": "Published only means it is live. Customers also need every one of these to be true, so I'd go down the list:\n\n1. **Channel.** The article must be marked for the right audience. `Visible to Customer` covers logged-in customers, `Visible to Partner` covers partners, and `Visible in Public Knowledge Base` covers guests. This is the most common miss.\n2. **Data categories.** If the article sits in several category groups, the customer needs access to at least one category in **each** group. An article tagged Product and Region is hidden if they can see only Product.\n3. **Object access.** The site profile or permission set needs Read on Knowledge.\n4. **Language.** The article must exist in the language the customer is using.\n5. **Fields.** If the article opens but looks empty, it's field-level security or the layout.\n\nTo find which one it is, I'd log in as a real affected customer and open the article by direct link. If the link works but search doesn't, it's a search or component setting. If the link fails, it's one of the access points above.\n\nI'd avoid giving the portal profile wide Knowledge permissions to make it work, because that can expose internal articles.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000387702&type=1",
+      "https://help.salesforce.com/s/articleView?id=000382931&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/lightning-knowledge-setup-and-customization/configure-article-and-field-visibility"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-08",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A dispatcher clicks Get Candidates for a repair and gets nothing, although a technician is clearly free that afternoon. How do you troubleshoot it?",
+    "answer": "\"No candidates\" means every technician breaks at least one **work rule** in the scheduling policy. So the question is which rule.\n\nThe quickest way: in the Dispatcher Console, choose the same policy that the action uses, drag the appointment onto the free technician's row, and hover over it. The tooltip lists the **rule violations**.\n\nWhat I'd expect to find:\n\n| Rule | Typical cause |\n|---|---|\n| Territory | No membership in this territory on that date, or it expired |\n| Skills | Skill missing, level too low, or skill end date passed |\n| Time | Due date is in the past, or too close to finish the job |\n| Availability | Free on the Gantt, but outside operating hours or on an absence |\n| Travel | Too far away for the maximum travel rule |\n\nAlso check the duration. A 4-hour job doesn't fit in a 3-hour gap, even though the gap looks free.\n\nThen fix the data, not the rule. If the technician really has the skill, add it to the service resource.\n\nIf this happens every day, the policy is probably too strict. I'd turn something like \"preferred technician\" into a service objective instead of a hard rule.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000322178&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=service.pfs_appointment_insights_view_recommendations.htm&language=en_US&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/field-service-lightning-scheduling-basics/examine-scheduling-policies"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-09",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Customers log in to a client's own web portal and open Messaging for Web, but agents still ask who they are, and the history is gone on another device. How do you fix this?",
+    "answer": "The chat treats them as anonymous, because the portal login and the messaging session don't know about each other. The fix is **user verification**: the portal proves the customer's identity with a signed token.\n\n1. The portal's back end creates a JWT for the logged-in customer and signs it with its private key.\n2. In Setup, under User Verification, create a keyset with the public key or a JWKS URL. The issuer must match the token.\n3. Turn on user verification for the messaging channel and select that keyset.\n4. In the page, pass the token when the client is ready:\n\n```javascript\nwindow.addEventListener(\"onEmbeddedMessagingReady\", () => {\n  embeddedservice_bootstrap.userVerificationAPI.setIdentityToken({\n    identityTokenType: \"JWT\",\n    identityToken: tokenFromServer\n  });\n});\n```\n\nNow the same person sees their conversation on every device where they are verified, and I can link the messaging user to a Contact so the agent sees the customer straight away.\n\nDetails people miss:\n\n- The token lives in browser memory, so set it again after every page refresh.\n- When it expires, an event fires and you have a short time to send a new one.\n- Call `clearSession` on logout, or the next person on a shared computer sees the chat.\n\nA pre-chat form is simpler, but anyone can type someone else's email, so I wouldn't show account data based on it.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/service/messaging-web/guide/user-verification.html",
+      "https://developer.salesforce.com/docs/service/messaging-web/references/m4w-reference/userVerificationAPI.html",
+      "https://trailhead.salesforce.com/content/learn/modules/messaging-optimization-for-in-app-and-web/verify-end-user-share-msg-history"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-10",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What is the difference between primary and interruptible capacity in Omni-Channel, and when do you need it?",
+    "answer": "It lets one agent hold slow work and urgent work at the same time.\n\n- **Primary** work can't be put aside, such as a chat or a call.\n- **Interruptible** work can wait, such as a case that takes two days.\n\nEach agent has a separate capacity for both. The rule isn't the same in each direction:\n\n| Incoming work | What Omni-Channel checks |\n|---|---|\n| Primary | Only the agent's primary capacity. Open cases are ignored. |\n| Interruptible | Both primary and interruptible capacity. |\n\nExample: an agent has primary capacity 1 and interruptible capacity 4. They hold four cases. A chat arrives, and they get it, because primary is free. While they are chatting, no new case is pushed, because primary is full.\n\nWithout this, everything shares one number. Either four open cases block an urgent chat, or you raise the capacity and an agent gets too much at once.\n\nYou set it on the service channel or the routing configuration, and then give agents both capacities in the presence configuration. You can also split one channel, for example make high-priority cases primary and the rest interruptible.\n\nI'd use it for mixed teams that handle chat and cases. A team that only works on cases doesn't need it.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/service_presence_administrators.pdf"
+    ]
+  },
+  {
+    "id": "service-x-11",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "A 500-agent contact center moved from queues to skills-based routing with language, product, region and tier. Now some work waits 40 minutes while agents sit idle. How do you fix the design?",
+    "answer": "Every required skill shrinks the group of people who can take the work. With four skills, \"Portuguese + Router + Brazil + Tier 2\" may match two people out of 500, and both may be at lunch.\n\n**Confirm it.** In Omni Supervisor, the Skills Backlog shows work that is waiting and which skills it needs. I'd count the agents online per combination, not per skill.\n\n**Fix the design**\n\n1. **Keep only real needs as required.** Language is one, because the agent can't help without it. Region usually isn't, unless there is a legal reason.\n2. **Make the rest additional skills with a drop timeout.** For example, drop region after 30 seconds and product after 90. Higher priority numbers are dropped first.\n3. **Use fewer skills.** Forty product skills can often become eight product families.\n4. **Cross-train** where even the relaxed combination is thin. Routing can't create people.\n\n**Watch for**\n\n- If an agent declines or goes offline, the skills reset and the timer starts again, so declines are expensive.\n- Skills-based routing doesn't support estimated wait time, or voice calls.\n\nThen I'd test on one product line and compare wait time and transfer rate, because relaxing too much sends work to the wrong people.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/service_presence_administrators.pdf",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.service_presence_routing_configuration_settings.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.omnichannel_how_skills_based_routing_works.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-12",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "A software company has three support tiers. Hard cases bounce between them for days, and customers repeat themselves. The head of support wants swarming. How would you design it?",
+    "answer": "In tiers, the case moves to the expert. In **swarming**, the expert comes to the case, and one agent stays the owner until it is solved. That removes the repeated explanations and the waiting in each queue.\n\nI wouldn't swarm everything. It takes several people's time, so I'd set clear triggers:\n\n- Severity 1, or several customers with the same problem.\n- The owner has done the standard checks and is stuck after an agreed time.\n- More than one product area is involved.\n\nSetup:\n\n1. Enable Swarming, and Slack if the engineers already work there. They join from Slack, not from the console.\n2. Turn on **Expert Finder**, which uses Omni-Channel skills-based routing to invite an available person with the right skill.\n3. Give experts a separate presence status for swarming, so invitations reach only those who are free.\n4. At the end, the owner records the solution and creates or updates a Knowledge article.\n\nWhat can go wrong: the same three experts get every invitation, so I'd track swarms per person and protect their time. Also, agents who are measured on handle time will avoid swarming. I'd measure resolution time, handoffs and reopened cases instead.\n\nI'd pilot one product and keep the tiers for everything else.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.prep_omni_for_swarming.htm&language=en_US&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/swarming-with-slack-basics/swarming-for-customer-success",
+      "https://www.salesforce.com/blog/what-is-case-swarming/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-13",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "A company with 600 phone agents uses a third-party contact center, connected to Salesforce through an old Open CTI softphone. They ask what to do with voice in Salesforce. How do you advise them?",
+    "answer": "They can't leave it as it is. **Open CTI is scheduled for retirement on February 28, 2028**, and gets no new features. So it's a question of where to go and when.\n\nThe names changed recently, and people still say Service Cloud Voice. Today's options:\n\n| Option | Fits when |\n|---|---|\n| Partner Contact Center (partner telephony) | They want to keep the provider, numbers and call flows |\n| Partner Contact Center with Amazon Connect | They want Amazon Connect, created with Salesforce or their own instance |\n| Agentforce Contact Center | They want Salesforce's built-in telephony and one supplier |\n\nI'd ask first: when does the provider contract end, does it have a supported Voice connector, which countries need numbers, and what are the recording rules?\n\nFor 600 agents with a working phone system, I'd normally start with **partner telephony**. The risky part, numbers and call flows, stays where it is. If the contract ends soon anyway, I'd compare all three properly.\n\nThe migration isn't only a new softphone:\n\n- Calls are stored as `VoiceCall` records, not Tasks, so reports and automation change.\n- Screen pops are rebuilt with Omni-Channel flows.\n\nI'd pilot 30 agents, then move site by site, with the old softphone as fallback until each site is stable.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.voice_telephony_models.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=005306437&language=en_US&type=1",
+      "https://developer.salesforce.com/docs/service/api-cti/guide/migrate-cti.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-14",
+    "cloud": "service-cloud",
+    "topic": "Service Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "A telecom company wants an Agentforce Service Agent on web chat for order status, bill questions and plan changes. How do you make it safe enough to go live?",
+    "answer": "I'd sort the requests by risk and not launch all three together.\n\n| Request | Risk | Launch |\n|---|---|---|\n| General questions from Knowledge | Low | First |\n| Order status, bill amount | Medium, private data | Second, verified customers only |\n| Plan change | High, changes a contract | Last, with explicit confirmation |\n\n**Protect private data.** This matters most. The agent runs as its own agent user, and telling it who the customer is **doesn't limit what it can read**. So:\n\n- Verify the customer through the portal login or a one-time code.\n- Make private actions require the verified customer ID as input, and have the Flow or Apex query only that customer's records.\n- Filter the subagent so it isn't available until the customer is verified. Subagents were called topics until April 2026.\n- Give the agent user the minimum permissions.\n\n**Keep rules out of the prompt.** \"Is this customer allowed to change plan?\" belongs in Apex or Flow. Instructions guide the model, but they aren't a security control.\n\n**Plan the handoff.** Add the Escalation subagent and an outbound Omni-Channel flow, and decide what happens when no agent is online. Escalation can't be tested in the builder preview, so test on a real channel.\n\n**Measure.** Track escalation, deflection and abandonment. A customer who gave up isn't a solved case.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ai.service_agent_secure_actions_implement.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=ai.service_agent_escalation.htm&type=5",
+      "https://developer.salesforce.com/blogs/2025/04/control-agent-access-and-decision-making-with-variables-and-filters"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-15",
+    "cloud": "service-cloud",
+    "topic": "Field Service",
+    "level": "expert",
+    "role": "architect",
+    "question": "A utility with 150 technicians turned on nightly optimisation. Travel time fell, but customers complain that confirmed appointments move, and technicians say their day changes every morning. How do you fix it?",
+    "answer": "The optimiser is doing what it was told. It was told to reduce travel, but not which appointments are promises. So I'd add those limits, not switch it off.\n\n1. **Protect the promise.** Store the agreed window in Arrival Window Start and End, and make sure the policy has Match Time rules for it. Then the job can still move from one technician to another, but not outside the window.\n2. **Pin what must not move.** In the optimisation settings, choose the statuses that count as pinned. I'd use a specific status such as \"Confirmed\". I wouldn't pin Dispatched, because Salesforce recommends keeping that work movable for when a job runs late or an emergency comes in.\n3. **Use Keep Scheduled** for important jobs that may move in time but must never be dropped.\n4. **Freeze the near days.** Run the nightly job from day 2 onwards, and use in-day optimisation only to repair today.\n5. **Rebalance the objectives.** Give more weight to preferred resource, not only to travel.\n\nThe trade-off: every pinned appointment leaves less room. If 80% is pinned, optimisation has nothing to work with, and travel goes up again.\n\nI'd run both setups on a real week in a sandbox and compare travel, moved appointments and SLA, so the operations manager can choose with numbers.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=service.pfs_set_up_jobs_enhanced.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=pfs_optimization_theory_work_rules_match_time.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000393228&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "service-x-16",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "trick",
+    "role": "administrator",
+    "question": "An agent accepts a case from Omni-Channel, closes the console tab, and the case is still open. Does Omni-Channel give them more work?",
+    "answer": "**It depends on the capacity model**, and that is what the question tests.\n\n| Model | When the tab closes | When the agent logs out |\n|---|---|---|\n| Tab-based | Work counts as finished, capacity is released | Everything is released |\n| Status-based | Nothing changes | Nothing changes |\n\nWith **tab-based** capacity, Omni-Channel sees a closed tab as closed work. It pushes a new case, although the old one is still open and still owned by the agent. Do that all day and someone at \"capacity 5\" owns 30 open cases.\n\nWith **status-based** capacity, the case keeps using capacity until its status is one you defined as completed, or it is reassigned. The agent can also pause it, for example while waiting for the customer.\n\nSo for cases, which often take days, I'd use status-based: enable it in Omni-Channel Settings, then on the Case service channel choose the status field and map the in-progress, paused and completed values.\n\nTwo follow-ups interviewers like:\n\n- Only work that Omni-Channel assigned counts. Cases an agent picks from a list view use no capacity.\n- Cases that existed before you switched the model on don't count either, so expect strange numbers in the first days.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/service_presence_administrators.pdf",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.omnichannel_status_based_capacity.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=service.service_presence_capacity_model.htm&type=5"
+    ]
+  },
+  {
+    "id": "service-x-17",
+    "cloud": "service-cloud",
+    "topic": "Knowledge & Self-Service",
+    "level": "trick",
+    "role": "administrator",
+    "question": "You click Edit as Draft on a published Knowledge article to correct a wrong price. Do customers stop seeing the wrong price?",
+    "answer": "**No.** Edit as Draft creates a separate draft version. The published version stays live, with the wrong price, until you publish the draft.\n\nMost of the time that is what you want. Authors can spend days on a rewrite, or wait for approval, and customers never see a half-finished article.\n\nBut if the live content is wrong or harmful, you have two choices:\n\n- **Fix and publish now.** Correct the draft and publish it straight away. For a wrong price this is usually best, because the link keeps working.\n- **Archive it.** This takes the article offline at once. Use it if you don't have the correct content yet. You can restore it later and work on it as a draft.\n\nOne more detail when you publish: the **Flag as new version** checkbox. If you leave it unticked, the draft replaces the current published version, and that old version is gone. For prices or legal text I'd always tick it, so we can later show what customers saw on a given date.\n\nAnd if the article has an approval process, plan a fast path for urgent corrections. Otherwise the wrong price stays online while the approver is on holiday.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=knowledge_lightning_limitations.htm&language=en_us",
+      "https://help.salesforce.com/s/articleView?id=000395321&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "service-x-18",
+    "cloud": "service-cloud",
+    "topic": "Omni-Channel & Digital Engagement",
+    "level": "trick",
+    "role": "consultant",
+    "question": "A customer sends a WhatsApp message on Friday at 17:00. The agent opens the conversation on Monday morning, types an answer, and can't send it. Is the channel broken?",
+    "answer": "No. This is a WhatsApp rule, not a Salesforce fault. After a customer's message, the business has a **24-hour customer care window** for free-form replies. By Monday it has closed.\n\nAfter that, the agent can only send a **pre-approved template**. In Salesforce that means a notification messaging component linked to a WhatsApp template that Meta has approved. When the customer answers it, a new 24-hour window opens and the agent can write normally again.\n\nSo for Monday, the agent sends something like \"Hi Ana, we have an answer to your question from Friday. Reply here to continue.\"\n\nTo stop it happening every weekend, I'd design for it:\n\n- Prepare and get approval for two or three follow-up templates **before** go-live, because approval isn't instant.\n- Send an automatic message outside business hours that says when someone will answer.\n- Let a bot or AI agent handle simple questions at weekends.\n- Alert supervisors about conversations close to 24 hours without a reply.\n\nThe trap is to treat every messaging channel the same. Web chat doesn't have this WhatsApp window. If the client needs guaranteed long answers, moving the conversation to email with a case is also a fair choice.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000380726&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=service.messaging_whatsapp_considerations.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=service.messaging_whatsapp_templates.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-01",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Walk me through the full life of a support case, from the first contact to closing. Which Salesforce feature works at each step?",
+    "answer": "| Step | What happens | Feature |\n| --- | --- | --- |\n| Created | Customer writes, calls, chats or uses the portal | Email-to-Case, Web-to-Case, messaging, Experience Cloud |\n| Confirmed | Customer gets \"we have your request\" | Auto-response rule |\n| Routed | Goes to the right queue or person | Assignment rule, Omni-Channel |\n| Clock starts | Response and solution targets | Entitlement and milestones |\n| Worked | Agent answers, searches, asks a colleague | Service Console, Knowledge, macros |\n| Waiting | Customer must reply | Status such as Waiting on Customer, clock stopped |\n| Escalated | Taking too long, or too hard | Escalation rule, milestone actions |\n| Solved and closed | Reason and solution filled in | Closed status, validation rule |\n| After | Survey, article, maybe reopened | Flow, Knowledge |\n\nThe **Status** field shows where the case is. Each status value is marked as open or closed, and `IsClosed` follows from that. The **support process**, chosen by the record type, decides which statuses an agent can pick.\n\nIf I had to name what makes the difference in practice: a clear owner at every step, and a real reason on closing. \"Other\" as the closing reason on half of the cases means you can't learn anything from them.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_objects_casestatus.htm",
+      "https://trailhead.salesforce.com/content/learn/projects/create-a-process-for-managing-support-cases/create-an-escalation-rule"
+    ]
+  },
+  {
+    "id": "case-life-02",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A new team can edit cases, but \"Closed\" isn't in their Status list. Other teams have it. What do you check?",
+    "answer": "It's nearly always setup, not permissions. I'd check in this order:\n\n1. **Support process.** The team has its own record type, and each record type uses a support process, which is a list of allowed statuses. If Closed isn't in that list, agents don't see it. Since only this team has the problem, this is my first guess.\n2. **Support Settings.** The option \"Show Closed Statuses in Case Status Field\". If it's off, closed values aren't offered in the normal Status field, and agents use the **Close Case** action instead. This is for the whole org, so it fits less well here.\n3. **Is the Close Case action on their page layout?** Perhaps the other teams use that and never touch the Status field.\n4. **Is the value really a closed status?** Someone may have added \"Done\" for this team without marking it as closed. Then cases look finished but still count as open in every report.\n\n**Fix:** add Closed to the support process and test with a user from the team.\n\nI'd also ask whether they should have the Status field for closing at all. The Close Case action can ask for the reason and solution, so the data is better.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/trailblazer-community/feed/0D54V00007BFvnwSAD",
+      "https://developer.salesforce.com/docs/atlas.en-us.api.meta/api/sforce_api_objects_casestatus.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-03",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "A customer email creates a case. Assignment rule, auto-response, escalation, a trigger, a flow and an entitlement process are all active. In what order do they run, and why does it matter?",
+    "answer": "Simplified, for one save:\n\n1. Before-save flows\n2. Before triggers\n3. Validation rules, then the record is saved but not committed\n4. After triggers\n5. **Assignment rules**\n6. **Auto-response rules**\n7. Workflow rules\n8. **Escalation rules**\n9. **After-save flows**\n10. **Entitlement rules**\n11. Commit, then emails and asynchronous work\n\nWhy it matters in real life:\n\n- **An after trigger sees the old owner.** Assignment rules run later. If I send \"new case for your team\" from the after trigger, it goes to the wrong owner. I'd use an after-save flow or a queueable.\n- **The fields used by assignment rules must be ready early.** If a flow sets Product or Priority, it must be a before-save flow. An after-save flow is too late for routing.\n- **Entitlement comes last.** So an after-save flow can't rely on the milestones being there yet.\n- **Recursive saves skip these rules.** If an after-save flow updates the same case, assignment, auto-response and escalation don't simply run again.\n\nOne historical point: in API version 53.0 and earlier, after-save flows ran after entitlements. So an old flow and a new one can behave differently.\n\nI wouldn't recite the whole list in an interview. I'd say where routing sits and what that means for the design.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_triggers_order_of_execution.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-04",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A third of open cases are waiting for customers who never answer. The manager wants a reminder after 3 days and automatic closing after 5. How do you build it?",
+    "answer": "**Data.** I need to know since when the case has been waiting. \"Last modified\" is useless, because any edit changes it. So a before-save flow sets `Waiting_Since__c` when the status becomes Waiting on Customer, and clears it when the status changes.\n\n**Automation.** One **schedule-triggered flow** each morning, with two parts:\n\n- Waiting for 3 days or more and no reminder sent: send the email, tick `Reminder_Sent__c`.\n- Waiting for 5 days or more: set the status to Closed with the reason \"No customer response\", and send a friendly closing email.\n\nI prefer this to scheduled paths here. A daily job looks at the current state, so it also picks up old cases and any day it missed. It's also easy to explain.\n\n**The reply must win.** When an email arrives on a waiting case, a flow on EmailMessage sets the status back to In Progress. Without this, we close cases of customers who did answer, which is worse than the original problem.\n\n**Details to agree:**\n\n- Do 5 days mean working days? Then I'd calculate with business hours.\n- Exclude high priority cases and key customers.\n- Use a separate closing reason, so these don't count as solved.\n- Stop the SLA clock while waiting.\n\n**Rollout.** On the first day the job would close hundreds of old cases. I'd close those in groups, after the managers have looked at the list.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/autolaunched-scheduled-flows/schedule-a-flow"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-05",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Customers reply \"thanks\" to closed cases, and others reply \"it's broken again\" three months later. Should a reply reopen the case? What do you recommend?",
+    "answer": "I'd split replies by time and content. One rule for everything is always wrong for someone.\n\n| Reply | Action |\n| --- | --- |\n| Within 14 days | Reopen: status \"Reopened\", same owner |\n| After 14 days | New case, linked to the old one through Parent Case |\n| Only \"thanks\" | Leave it closed, mark the email as read |\n\n**Why not always reopen?** A case that was closed in March and reopened in June shows a solution time of three months, and the agent who solved it properly looks bad.\n\n**Why not always a new case?** The customer explains everything again, and nobody notices that the fix didn't work.\n\n**Build:** a record-triggered flow on EmailMessage for incoming email. It looks at the parent case and its closed date and takes one of the two paths. \"Thanks\" can't be detected perfectly. I'd let short messages create a task for the agent instead of guessing, or use an AI classification step if the volume is worth it.\n\n**Measure it.** Count reopens in `Times_Reopened__c`. A high reopen rate is one of the most honest quality numbers a support team has.\n\n**Check the SLA.** Reopening affects entitlement milestones, and the result depends on how the process exit and the milestone recurrence are set up. I'd test this in a sandbox and show the manager before promising anything.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/projects/set-up-case-escalation-entitlements/create-entitlement-process",
+      "https://trailhead.salesforce.com/en/content/learn/modules/entitlement-management-for-lightning-experience/set-up-milestones"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-06",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Your online shop is down and 300 customers open a case in one hour. How should the case process handle that?",
+    "answer": "300 agents working on 300 copies of one problem is the failure to avoid. I'd use **Customer Service Incident Management**, which is part of Service Cloud:\n\n1. **Create one Incident** for \"shop checkout down\". Attach the affected cases to it.\n2. **Broadcast** an alert in the console, and in Slack if they use it. Agents see it before they start searching, and can attach new cases straight from the alert.\n3. **Swarm.** The incident team works on the incident, not in the cases.\n4. **Tell customers once.** A notice on the help site and an automatic answer for new cases. This is what brings the number of new cases down.\n5. **Fix it.** The fix is recorded as a Change Request, and the root cause as a **Problem**.\n6. **Close together.** A flow closes the incident and its cases and sends one message to all customers.\n\n**The simple version**, if they don't want new objects: one parent case with 300 child cases, and a flow that closes the children when the parent closes. That works for small teams. It mixes the customer's request and the technical fault in one object, though, so reports are less clear.\n\nThings to prepare before it happens: who may declare an incident, a quick action to link cases, message templates, and SLA rules for these cases. Otherwise 300 milestones are violated on the same afternoon.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/customer-service-incident-management-basics/create-and-swarm-on-an-incident",
+      "https://admin.salesforce.com/blog/2022/build-customer-trust-with-customer-service-incident-management"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-07",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "expert",
+    "role": "developer",
+    "question": "The support director says: \"Our average solution time is 60 hours, but half of that is waiting for customers.\" How do you measure the time the team really needs?",
+    "answer": "`ClosedDate - CreatedDate` includes nights, weekends and waiting. I want business minutes per status, so I measure on every status change:\n\n```apex\npublic static void trackTime(List<Case> cases, Map<Id, Case> oldMap) {\n    Id defaultHours = [SELECT Id FROM BusinessHours WHERE IsDefault = true].Id;\n    Datetime now = System.now();\n    for (Case c : cases) {\n        Case old = oldMap.get(c.Id);\n        if (c.Status == old.Status) continue;\n        if (old.Status_Since__c != null) {\n            Id hours = c.BusinessHoursId != null ? c.BusinessHoursId : defaultHours;\n            Decimal minutes = BusinessHours.diff(hours, old.Status_Since__c, now) / 60000;\n            if (old.Status == 'Waiting on Customer') {\n                c.Customer_Minutes__c = (c.Customer_Minutes__c == null ? 0 : c.Customer_Minutes__c) + minutes;\n            } else {\n                c.Team_Minutes__c = (c.Team_Minutes__c == null ? 0 : c.Team_Minutes__c) + minutes;\n            }\n        }\n        c.Status_Since__c = now;\n    }\n}\n```\n\nIt runs in **before update**, so no extra DML. On insert, `Status_Since__c` is set to the creation time.\n\n`BusinessHours.diff` returns **milliseconds** and only counts time inside the business hours, so a Friday evening case doesn't collect a weekend.\n\nDesign choices I'd explain:\n\n- **Two totals on the case** make reports simple. If they want the time for every status or team, I'd write a child record per step instead.\n- **Closed cases that are reopened:** the time in Closed must not count as team time, so I'd add a check for closed statuses.\n- **Old cases:** if case history was tracked, a batch can rebuild the numbers. If not, start today and say so.\n\nAnd a warning for the director: as soon as people are measured on this, some will set cases to Waiting on Customer too early. I'd watch that number too.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.apexref.meta/apexref/apex_classes_businesshours.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-08",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "expert",
+    "role": "developer",
+    "question": "A parent case must not be closed while any of its child cases is open. Write it so that it also works when parent and children are closed together in one bulk update.",
+    "answer": "```apex\npublic static void blockOpenChildren(List<Case> cases, Map<Id, Case> oldMap) {\n    Map<Id, Case> closing = new Map<Id, Case>();\n    for (Case c : cases) {\n        if (c.IsClosed && !oldMap.get(c.Id).IsClosed) closing.put(c.Id, c);\n    }\n    if (closing.isEmpty()) return;\n\n    for (AggregateResult row : [\n        SELECT ParentId parent, COUNT(Id) total\n        FROM Case\n        WHERE ParentId IN :closing.keySet() AND IsClosed = false\n        GROUP BY ParentId\n    ]) {\n        closing.get((Id) row.get('parent'))\n            .addError('Close the ' + row.get('total') + ' open child cases first.');\n    }\n}\n```\n\n**Why after update?** This is the important part of the question. In a *before* trigger, the children of the same bulk update aren't saved yet. The query still sees them as open and blocks a correct update. In *after update* all rows of that chunk are saved, so the query sees the new status. `addError` still works there and cancels the change.\n\n**The limit of this:** triggers run in chunks of 200. If a data load closes 1,000 cases and the children are in a later chunk than the parent, the parent is rejected. So sort the file with children first, or run it a second time for the failed rows.\n\n**Other points:**\n\n- One aggregate query for all cases, and none at all if nothing is closing.\n- The query should count children the user can't see. So this class runs `without sharing`, and the message shows only the number.\n- A validation rule can't do this alone, because Parent Case is a lookup and there is no standard roll-up summary over it.\n\nI'd also ask whether they really want to **block**. For incidents, people often want the opposite: close the parent, and the children close with it.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_triggers_order_of_execution.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-09",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "expert",
+    "role": "architect",
+    "question": "A software company has support teams in Sydney, London and Austin. Urgent cases need work around the clock, normal cases only in the customer's working hours. Design the case process.",
+    "answer": "**Two kinds of case, two processes.** Mixing them is where such designs fail.\n\n**Normal cases**\n\n- Owned by the customer's region, by one person from start to end.\n- Business hours of that region on the case. Milestones and escalation follow them.\n\n**Urgent cases (follow the sun)**\n\n- 24x7 business hours, so the clock never stops for a night.\n- Routed with Omni-Channel by skill and priority to whoever is on shift, not by region.\n- A **handover** at the end of each shift.\n\n**Handover is the real design problem.** The technical part is small: a \"Hand over\" action that requires current state, next step and customer promise, writes them to the case, and moves it to the queue of the next region. The rule matters more: no handover without the three answers. Otherwise the customer explains everything three times a day.\n\n**Who owns the customer?** One named case manager stays the same, even when the engineer changes. I'd use a separate field and the case team.\n\n**Preventing misuse.** Everyone will call their case urgent. So urgent needs a clear definition (production down, no workaround), and the support contract must include it. A flow checks the entitlement.\n\n**Measuring.** Per region: first response and handovers received. For urgent cases only the total time counts, because the customer doesn't care which office was slow.\n\n**Risks I'd raise:** public holidays per region in the business hours, data that isn't allowed to leave a region, and language at night.\n\nI'd start with urgent cases between two regions for a month, then add the third.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/en/content/learn/modules/entitlement-management-for-lightning-experience/set-up-milestones",
+      "https://www.salesforceben.com/tutorial-how-to-create-salesforce-escalation-rules/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "case-life-10",
+    "cloud": "service-cloud",
+    "topic": "Case Lifecycle",
+    "level": "trick",
+    "role": "administrator",
+    "question": "An escalation rule moves cases to Tier 2 after 4 hours. A case is closed after 3 hours. Does it still escalate an hour later? And what if the customer reopens it the next day?",
+    "answer": "**Closed after 3 hours:** no. A closed case leaves the escalation queue, so the pending action doesn't run.\n\n**Reopened the next day:** this is the part people miss. Escalation rules are checked again **each time the case is saved**, so reopening puts it back under the rule. Then the setting for the age of the case decides:\n\n- If the age counts from **when the case was created**, the case is already far older than 4 hours. It can escalate almost at once, before the agent has read the reply.\n- If the age counts from the **last modification**, the reopen itself starts a new 4 hours.\n\nSo for a team that reopens cases I'd pick one of these:\n\n1. An extra condition, such as Status not equal to Reopened, and a separate rule entry for reopened cases.\n2. A new linked case instead of reopening.\n3. Milestones, if there is a real SLA.\n\nTo check what is waiting, open **Case Escalations** in Setup. It lists pending actions with the time they will run.\n\nI'd add that there is only **one active case escalation rule** in the org. Every team's logic is an entry in the same rule, and the first entry that matches wins, so the order is important.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.rules_escalation_create.htm&language=en_US&type=5",
+      "https://kubaru.io/blog/salesforce-escalation-rules/"
+    ],
+    "scenario": true,
+    "unconfirmed": "The immediate escalation after a reopen follows from the documented rules, but no official source describes exactly this case. Test it in a sandbox."
+  }
+]

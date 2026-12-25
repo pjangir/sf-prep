@@ -1,0 +1,681 @@
+[
+  {
+    "id": "cg-26",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A rep opens a visit on the Base Model and says there is no planogram task in it. What do you check?",
+    "answer": "A planogram task only appears if the visit has an action plan that contains one, so I follow that chain.\n\n1. **Does the visit have an action plan?** Open the visit's Related tab. Creating a visit doesn't always mean a template was attached.\n2. **Is the right template attached?** Check that it includes a planogram check task definition. Only published templates can be attached.\n3. **Are there targets?** Look for a retail store KPI for this store's group, with the planogram and indicator linked. Also check that the store is really in that group.\n4. **Is there a reference image** linked to the in-store location?\n5. **Which app is the rep using?** On the Base Model, the offline mobile app supports only inventory checks and custom tasks. The planogram check won't appear there even if all the setup is right.\n\nI'd actually ask about point 5 first, because it takes one question and saves an hour.\n\nThe fix is usually to attach the right template. If the template itself is missing the task, a published template can't be edited, so I'd create a new version, publish it and use it for future visits. A visit can have only one action plan, so I can't simply add a second one.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.retail_concept_user_plano_check.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.retail_concept_admin_actionplantemp.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_considerations_cg_offline_app.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-27",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A new rep installs the offline app, logs in, and sync stops with error U2006. What is wrong?",
+    "answer": "U2006 means the **mobile sales organisation isn't defined** for that user. The app doesn't know which market's data to download, so it stops.\n\nThe fix:\n\n1. Setup → Users → edit the rep.\n2. In the Additional Attributes section, set **Sales Organization** and **Mobility Sales Org**.\n3. Save, then ask the rep to sync again.\n\nIf those fields aren't on the page, the profile is using the wrong user page layout or field-level security hides them.\n\nWhile I'm on that user, I'd check the rest of the new-rep list, because the next error is usually one of these:\n\n- The right permission sets for a sales rep. A user with an admin permission set can configure the app but not use it.\n- A sales organisation user record for the same sales org.\n- Customer manager records, so the rep has accounts to see.\n- A sync assignment for their profile, role or user.\n\nSome other codes are handy to know: U2005 is a failed named query, and U0001 is simply no internet.\n\nTo stop it happening again, I'd put these steps in one onboarding checklist or a small flow, since they live in several different places.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_sync_error_mobile.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_admin_assigning_a_user_to_a_sales_organization.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_setup_cg_offline_app.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-28",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A sales rep is on leave for two weeks and has 60 stores. How do you make sure someone else can visit them?",
+    "answer": "I'd use **Substitution Management** in the managed package rather than changing account owners and changing them back later.\n\nSteps:\n\n1. Create a substitution: the absent rep, sales org, reason and dates.\n2. Set the **lead time** and **follow-up time**, for example 2 days each, so the substitute gets access a little before and after the leave.\n3. Use Add Multiple Customers to assign one substitute to all 60 stores, or split the stores between two people.\n4. Activate the substitution.\n5. Make sure `EffectiveAccountManagerSyncBatch` runs. It adds the substitute to the account team, and until then they can't see the accounts.\n\nTwo things to check:\n\n- The absent rep must be an active customer manager for those stores in that period, and the sales org must match.\n- The substitute gets the account and its master-detail records, but **not visits and orders automatically**. Those need sharing, through sharing rules or the role hierarchy.\n\nThat second point causes most complaints: \"I can see the store but not the planned visit\". I'd test it with one store before the leave starts, then ask the substitute to sync their device.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_substitutionmanagement.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_admin_create_substitutions.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-29",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is the difference between a trip list and a job list?",
+    "answer": "A trip list is about **where to go**. A job list is about **what to do there**.\n\n- **Trip list**: a fixed set of customers in a fixed order, daily or weekly. Generating visits from it creates one visit per customer in that sequence. Example: the \"Tuesday north\" run of eight stores.\n- **Job list**: a group of questions or surveys linked to an activity and valid for a period. Example: \"Check the new summer display, 1 to 15 June\".\n\n| | Trip list | Job list |\n|---|---|---|\n| Contains | Customers in order | Questions and surveys |\n| Created by | A planner | A batch, from an event-driven activity |\n| Repeats | Yes, regularly | Answered only once |\n\nThey work together. A job list is added to a visit when the customer, responsible user and visit template match and the visit date is inside the activity's validity period. A job list not attached to any visit can be used to plan a new one.\n\nSo if a rep's visit is missing the summer display questions, I'd compare those four things. The visit template mismatch is an easy one to miss, because both records look correct on their own.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_job_lists.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_admin_create_calls_trip_lists.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-30",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A key account manager says the new \"Digital coupon\" tactic is not available when creating a promotion. What do you check?",
+    "answer": "In TPM, what a user can pick is controlled by templates, so I'd look at template setup before permissions.\n\n1. **Does the tactic template exist and is it active** for this sales org? Templates belong to a sales org, so one built for the UK won't help a user in France.\n2. **Is it linked to the promotion template** the KAM is using? Open the promotion template and look at the Tactic Templates related list. Only linked tactic templates can be used in that promotion type. This is the most likely cause.\n3. **Is the KAM using the promotion template I think they are?** \"Short-term discount\" and \"Seasonal\" may have different tactics by design.\n4. **Has the template been synced?** Template data is replicated to the processing services by SF Data Sync, so after a change I'd run or check the sync.\n\nWhile fixing it, I'd also link the right **fund template** to the tactic template. Otherwise the KAM can add the tactic but has trouble funding it, and comes back with a second ticket.\n\nBefore linking it everywhere, I'd ask the business which promotion types should allow digital coupons. Restricting choices is the purpose of the templates.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_promotion_templates.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.what_is_a_tactic.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_foundation_sync_data_overview.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-31",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "Reps complain that last month's visits and orders are visible on desktop but not on their devices. Why, and what do you do?",
+    "answer": "This is often by design. The managed package keeps only recent history on the device, using a flag called **Distribution Relevant** on visits and orders.\n\nHow it works: new records start as relevant. A batch, `CallOrderDistributionReOrgBatch`, then switches the flag off for older ones, based on two values in the Distribution Reorganisation custom settings:\n\n- **Distribution Relevant Count**: how many recent records to keep per account.\n- **Distribution Relevant CutOff Date**: how many recent days to keep.\n\nThere is one entry for visits (`CallDistributionSetting`) and one for orders (`OrderDistributionSetting`).\n\nMy steps:\n\n1. Open one missing visit on desktop and check the flag.\n2. If it's off, compare its age and position with the two settings.\n3. If it's on, look at the tracked object filter, the named queries, and the rep's access to the record.\n\nThen I'd ask what the reps need the history for. \"The last three orders per store\" is a small change. \"Everything from last year\" would slow every sync, and for orders there is a limit of 5 historical orders per store on the device.\n\nIf they only need a trend, a summary figure on the store is better than syncing hundreds of old records.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_call_distribution_batch.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_configure_distribution_reorg.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_retail_order_limit.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-32",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "In the managed package, a rep opens a new order and one product that should be listed is missing. How do you troubleshoot it?",
+    "answer": "The order screen is prefilled from the store's **authorization list**, which is a special type of product assortment. So I check why this product didn't pass the filters.\n\nOn the product:\n\n- It is active.\n- It has a default unit of measure that is allowed for ordering, and at least one unit marked as the price unit.\n- Its field and delivery validity dates include the order date, if the order template checks them.\n\nOn the assortment:\n\n- The product is in the assortment, and the order date is within its dates.\n- The assortment template is active and its record type is Assortment List.\n- **Consider Listing** is Yes on the order template.\n\nOn the customer:\n\n- If the customer uses modules, the product must be in the store's listing module. A \"small format\" store won't get a product listed only for hypermarkets.\n\nThen I check the batch. `AuthorizationListSetupBatch` works out each store's list by walking up the account hierarchy and **stops at the first level that has one**. So if someone added a small assortment directly on the store, it hides the big one from the parent chain. That is my favourite suspect when many products vanish at once.\n\nFor a quick workaround, the rep can try Add Items, which also covers products with a non-default unit. After the fix, run the batch and sync.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_order_management.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_authorization_list_setup_batch.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-33",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A retailer's head office agrees one promotion for its 12 regional accounts. The KAM is creating 12 promotions by hand. What do you suggest?",
+    "answer": "I'd suggest **multi-level promotion planning**, often called push promotions. The KAM creates one parent promotion on the head office account, then pushes it to create a child promotion for each regional account below it.\n\nWhat has to be set up:\n\n- The customer hierarchy is correct, with the 12 accounts under head office.\n- A promotion template that is pushable, with the push flow set to Distribute and Calculate.\n- At least one child-relevant KPI on the template hierarchy.\n- For each KPI, a **distribution type** down the customer hierarchy: Copy, Equal or Metric.\n\nThe distribution type is the decision to discuss with the business:\n\n| Type | 12,000 cases on the parent means |\n|---|---|\n| Copy | 12,000 for each region |\n| Equal | 1,000 for each region |\n| Metric | Split by a measure, for example past volume |\n\nA discount percentage is usually copied. A volume target or lump sum normally isn't, and using Copy there would multiply the budget by 12.\n\nThe parent shows the total. Later changes on the parent reach the children only when the KAM **pushes again**, which people forget. I'd agree up front whether regional KAMs may adjust their child promotion, since that affects how repeated pushes should be handled. Watch the queue too: up to 25 push processes can wait per org.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_task_multi_level_promotion_planning_mlpp.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_general_soft_limits.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-34",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "You uploaded a new deployment package for the offline app, but reps still see the old screens. What do you check?",
+    "answer": "The usual reason is timing. The package **downloads during a sync, but is applied only when the app starts**. Many reps leave the app open for days, so the first question is \"did you close it and open it again?\"\n\nIf a restart doesn't fix it, I check:\n\n1. **Assignment**: in Sync Management → Deployment Packages, is it assigned to All, or only to my test user?\n2. **Publishing date**: is it in the future? Check the time zone as well.\n3. **Status**: is it Published, and not Initial or Revoked?\n4. **Installation details**: the package shows which devices installed it and when, so I can see if it's one rep or everyone.\n5. **App version**: a very old version of the store app may need upgrading first.\n\nIf the screen is new but a field is empty, the package is fine and the **data** side is missing: tracked object, `MobilityRelevant` field set, or field permission. If metadata like field sets or permission sets changed outside the Sync Configuration tab, I'd force a client metadata update.\n\nFor next time, I'd set an installation deadline and tell reps in the release message: sync, close, reopen. And I'd put a small version label on a settings screen, so support can ask for it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_concept_dep_intro.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_upload_deployment_package.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_download_metadata.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-35",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "What is the difference between van sales and delivery with delivery documents in DSD?",
+    "answer": "The difference is **when the order is decided**.\n\n| | Van sales | Delivery documents |\n|---|---|---|\n| Order decided | At the store, by the driver | Before the trip |\n| Stock on the truck | General stock | Stock for known orders |\n| Price | Calculated on the spot | Precalculated, checked at the store |\n| Driver's job | Sell, fill the shelf, collect | Deliver, adjust quantities, get a signature |\n| Typical customer | Small shops and kiosks | Supermarkets with a loading dock |\n\nBoth use the same base: a tour with a driver and vehicle, product check-out from the warehouse, visits on the way, returns, an invoice, and check-in at the end. In both, truck inventory goes down as goods are handed over.\n\nA **hybrid user** goes one step further. During the same delivery visit they can also do a store check, survey, asset tracking or take a retail order. That suits companies where the driver is the only person who sees the store.\n\nIn a workshop I'd ask, \"Does the driver know the quantities before leaving the warehouse?\" If yes, use delivery documents. If no, it's van sales. Many companies need both, by customer type, and that can be handled with separate tour and order templates.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_delivery_execution.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_delivery_documents_delivery_execution.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_hybrid_user.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-36",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A KAM can't save a promotion. A popup says no matching fund was found for the tactic. What is happening and how do you fix it?",
+    "answer": "**Fund auto-determination** is on for this sales org. When the promotion is saved, the system looks for a fund that matches each tactic. It found none, and because the fund is set as **locked**, saving is blocked. If it weren't locked, the promotion would save and the KAM would just get a Chatter notification.\n\nWhat I'd check:\n\n1. **Does a fund exist** for this customer? For a customer-product fund, the category or brand must match the tactic's products too.\n2. **Do the dates and status fit** the promotion?\n3. **Is the fund template linked** to this tactic template? If not, a perfectly good fund is never considered.\n4. **Sales org**: do the fund, tactic and promotion belong to the same one?\n\nThe opposite error also exists: if two funds match, the system lists both and blocks the save in the same way. Then I'd find out why there is a duplicate before removing anything.\n\nThe fix is normally to create or correct the fund with the finance manager. I would not switch off the lock just to get past the popup. It's there so nobody promises a retailer money that has no budget behind it. If the KAM is blocked on a deadline, finance can approve a transfer from another fund, once there is a matching fund to receive it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_error_and_exception_handling.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_tactic_funds.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.what_is_a_tactic.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-37",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "expert",
+    "role": "architect",
+    "question": "A client has run the Base Model since 2020 with 400 reps and 25 custom fields, and wants to move to the Enhanced Platform Data Model. How do you approach it?",
+    "answer": "I'd treat it as a re-implementation with data migration, not an upgrade. The biggest change is structural: the Base Model has a `RetailStore` record under an account, while the platform model uses the **Account itself** as the store, with a store role.\n\n**Assess first**\n\n- Which features do they use, and does the platform model support each one today? It launched with merchandising on desktop and mobile, and order taking on desktop.\n- What touches `RetailStoreId`: Apex, flows, reports, integrations?\n- Which of the 25 fields are still used?\n\n**Design**\n\n- Map each store to an account and decide how it fits the existing account hierarchy. If one account has 200 stores, that becomes 200 accounts, which affects account ownership, sharing, territories and duplicate rules.\n- Turn action plans and store KPIs into visit specifications, assessment task definitions and assortment targets.\n- Decide on mobile. The Base Model works with the standard Salesforce app, and the platform model is built for the offline app, so reps need training.\n\n**Migrate**\n\n1. Load accounts, products and assortments in a full sandbox.\n2. Move open and future visits. Keep old visits as read-only history or in a warehouse.\n3. Pilot one region for a few weeks, then roll out by region.\n\nThere is no deadline forcing this, since the Base Model is still supported. So I'd ask what business benefit pays for it, and wait if a needed feature isn't there yet.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_understand_re_models.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cgre_shelf_compliance_store_visit_example.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=release-notes.rn_retial_introducing_re_on_salesforce_platform.htm&language=en_US&release=264&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-38",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "expert",
+    "role": "architect",
+    "question": "A promotion with 800 products, 10 tactics and 52 weeks takes minutes to open. How do you diagnose and fix it?",
+    "answer": "I'd size it before touching anything. The calculation engine builds a grid, and the useful indicator is:\n\n```text\nproducts x tactics x KPIs x weeks = data cells\n\n800 x 10 x 100 x 52 = 41,600,000\n```\n\nSalesforce documents a technical ceiling of about 20 to 30 million cells, so this design is too big even though each number may be within its own limit. More hardware or an Apex change won't fix it.\n\nWhat I'd reduce, in order of least pain:\n\n1. **KPIs.** Review the promotion KPI set. Remove unused ones, use subsets, and keep only needed writeback KPIs. Going from 100 to 50 halves the grid.\n2. **Weeks.** Is it really one 52-week promotion? A long-term agreement and short promotions are different things and should be separate.\n3. **Products.** Plan at brand or category level where the discount is the same for all products, or split by category.\n4. **Tactics.** Typical promotions have two or so. Ten often means several promotions merged into one.\n\nWith 50 KPIs and 26 weeks, the same promotion is about 10 million cells.\n\nI'd also check KPI formulas that are nested deeply, since cell count isn't the only cost.\n\nAfterwards I'd write design rules into the promotion templates, so the next huge promotion can't be created. Asking Salesforce to raise a limit is possible, but only when the other dimensions are small.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_limit_example_promotion.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_soft_limits.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_promotion_soft_limits.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-39",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "expert",
+    "role": "developer",
+    "question": "The nightly TPM calculation used to finish at 4 am. It now ends at 9 am, when KAMs are already working. What do you do?",
+    "answer": "First I'd find out which step grew. The chain works in order: promotions, then the account product list, then account plans. I'd compare run times per step and record counts over the last weeks. A sudden jump suggests a change, and a slow climb suggests data growth.\n\n**Quick wins**\n\n- **`jobThreads`**: the number of parallel workers. If nobody sets it, the default is 5. Production and full copy sandboxes allow 25. Salesforce recommends always passing 25, because it's capped automatically.\n- **Scope**: use the chain settings to limit accounts and the time range, instead of recalculating everything.\n- **Reorganisation**: make sure the clean-up step runs, so cancelled and deleted promotions aren't still being calculated.\n- **Product list refresh**: a full refresh every night is rarely needed. Changes only is the normal choice.\n\n**Structural fixes**\n\n- Remove unused KPIs and writebacks. Every KPI is paid for on every promotion, every night.\n- Stagger sales orgs by time zone.\n- Start the chain only after the last ERP load has finished, so it doesn't run twice.\n\nIf a chain is stuck or was started by mistake, there is an abort endpoint for a sales org, which is better than waiting.\n\nA warning about testing: partial and developer sandboxes are capped at **3 workers**, so timings there tell you nothing about production. Use a full copy sandbox.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_admin_task_schedule_server_process.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_account_plan_calculation.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-40",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "expert",
+    "role": "administrator",
+    "question": "After a territory realignment, 80 reps have visits stuck on their devices that fail to upload. How do you recover, and how do you prevent it?",
+    "answer": "The likely cause is access. The rep finished visits offline, then lost the account in the realignment, so the server rejects the upload. The data exists **only on the device**, so rule one is: nobody reinstalls the app or clears its data.\n\n**Recover**\n\n1. In Sync Management, use Sync History and the device log to confirm the error and list the affected devices.\n2. Give the 80 reps temporary access again, by extending their customer manager dates, and run `EffectiveAccountManagerSyncBatch`. Check access to visits too.\n3. Ask them to sync, and confirm the devices are clean.\n4. If a few records still fail, use a **Clear Upload Failure** request. It zips the failed records, attaches them to the installation record, and removes them from the device. I'd then load those by hand.\n\n**Prevent**\n\n- Set a **follow-up time** for account team access, so reps keep their old accounts for a few days after the change.\n- Announce a cut-off: everyone completes visits and syncs by Friday evening, and the change happens at the weekend.\n- Before the change, report devices that haven't synced in the last 24 hours and chase those reps.\n- Move one region first.\n\nI'd avoid giving everyone Modify All to clear the errors. It works, but it hides the real cause and opens every account to 80 people.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_enhanced_account_manager_batch.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_task_clear_upload_failure_request.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_sync_troubleshooting.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-41",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "expert",
+    "role": "architect",
+    "question": "A beverage client wants shelf photos analysed by an image recognition vendor, with out-of-stock results shown to the rep in the store. How do you design the integration?",
+    "answer": "The key phrase is \"in the store\". The result must come back in seconds, so a nightly load isn't enough on its own. I'd split the data by urgency.\n\n**Results the rep acts on now** (out of stock, empty shelf)\n\n- The CG mobile app opens the vendor's app with a **deep link**, passing the visit and store reference.\n- The rep takes photos, the vendor app analyses them, and returns only those few KPIs through a deep link.\n- Custom logic in Modeler checks the incoming values and fills the product survey page.\n\n**Results for analysis** (share of shelf, pricing, full detail)\n\n- These go from the vendor's back end to Data 360 or a warehouse, not through the device.\n\nDesign rules I'd set:\n\n- **Save by exception**: store only products that miss the target. The guidance allows up to 300 data points per visit, and 40 products with 8 KPIs already passes that.\n- Agree a product code mapping, usually by barcode, and who maintains it for new products.\n- Decide what happens **offline**. Many vendors analyse in the cloud, so the rep needs a manual survey as a fallback.\n- Keep the photos with the vendor and store a link. Images would fill file storage quickly.\n\nThe alternative is a server-side integration such as the MuleSoft accelerator for Trax, which updates Visit and Retail Visit KPI records on a schedule. It's simpler and more robust, but the rep has already left the store.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.retail_deep_linking_setup_parent.htm&language=en_US&type=5",
+      "https://anypoint.mulesoft.com/exchange/org.mule.examples/mulesoft-accelerator-for-consumergoods/minor/5.3/pages/Use%20case%202%20-%20Retail%20execution/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-42",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "expert",
+    "role": "developer",
+    "question": "You refresh a full copy sandbox. Promotions are there, but volumes and P&L numbers are empty. Why, and what is the right refresh process?",
+    "answer": "A sandbox refresh copies the **Salesforce org**. It does not copy the data in the CG Cloud Processing Services, where volumes and calculated results live. So you get promotion records with no numbers behind them.\n\nThe process I'd follow after a refresh:\n\n1. **Pair** the sandbox with the processing services. It needs its own registration.\n2. **Sync** master data and templates with SF Data Sync.\n3. **Clone the processing services data**: Processing Services Pairing App → Clone Data Source → choose the source org ID → schedule it at least one hour ahead.\n4. Check one promotion and one account plan against production.\n\nConditions to plan for:\n\n- Cloning is supported for full copy sandboxes from production or another full copy, and partial copy from partial copy. A developer sandbox needs test data.\n- The sandbox must contain the oldest sales organisation record from the source.\n- Run it when the source is quiet, and **stop the integration APIs** from writing while the data is being extracted.\n- If you build a sandbox with Salesforce data only, reactivate the custom calendars after the sync.\n\nI'd also repoint integrations before anything else, so the sandbox doesn't send promotions to the live ERP.\n\nI'd put all this in a runbook and book the refresh with the integration team, because the quiet window is the hard part.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_admin_task_sandbox_data_source_clone.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_admin_task_tenant_pairing.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-43",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "trick",
+    "role": "consultant",
+    "question": "To save money, a client wants two merchandisers to share one tablet across shifts, each with their own login. Is that fine?",
+    "answer": "No. It sounds reasonable because sharing works for browser apps, but the offline app ties the device to **one registered user**. Sharing one installation between several users isn't supported.\n\nIf the second person tries to log in, they get an authentication error saying the login isn't the registered user of the device. To switch, the app has to be reinstalled, and that is risky: any visit the first person hasn't uploaded yet is lost with the local database.\n\nThe bad workaround is one shared login for both. I'd refuse that, because:\n\n- You can't tell who did which visit, so visit times and signatures mean nothing.\n- Licensing is per user.\n- The second person sees the first person's accounts and planned visits.\n\nWhat I'd offer instead:\n\n1. One device per person. A cheaper supported phone or tablet is usually less than the cost of lost visits.\n2. If shifts never overlap and devices are truly limited, do a controlled handover: confirm that everything is uploaded, then reinstall. It's slow because each new user needs a full initial sync, so I wouldn't do it daily.\n\nI'd raise this during planning, since device numbers go into the budget long before anyone tests the app.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_considerations_cg_offline_app.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_sync_error_mobile.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-44",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "trick",
+    "role": "developer",
+    "question": "A KAM changes a promotion and saves it, but the real-time report still shows the old incremental volume. It's called real-time, so is it a bug?",
+    "answer": "Probably not a bug. \"Real-time\" means the report reads the latest **stored** value. The question is where this KPI is stored and when it's updated.\n\nCommon design mistake: incremental volume belongs to the promotion, but it was set up to be written back and read at **account plan** level. Account plans are written back only in the nightly batch, so the report shows yesterday's number until the morning.\n\nThe rule I'd apply:\n\n| KPI | Changes when | Store at |\n|---|---|---|\n| Baseline volume | Rarely during the day | Account level |\n| Incremental volume | Every promotion save | Promotion level |\n| Total volume | Whenever either changes | Don't store, calculate in the report |\n\nSo the fix is:\n\n1. Change the KPI definition to write back to, and read from, the promotion.\n2. Make total volume a calculated reporting KPI: baseline plus incremental.\n3. Trigger UPDATE_KPI_SET so the processing services use the new configuration.\n4. Recalculate existing promotions, then test: save a change and refresh the report.\n\nTo confirm the diagnosis first, I'd check the same report the next morning. If the number is right by then, it's the writeback level. If it's still wrong, I'd look at the calculation or the data sync instead.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.concept_kpi_configurations_best_practices.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_rtr_concept_best_practices_kpidesign.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.concept_update_configuration.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-45",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "trick",
+    "role": "developer",
+    "question": "A faulty mobile app package went out to 500 reps this morning. The project manager says, \"Just revoke it and they'll go back to the old version.\" Is that correct?",
+    "answer": "No. **Revoke is not a rollback.** What happens depends on the device:\n\n- Downloaded but not installed yet: revoking stops it from being installed. Good.\n- Already installed: the changes stay. The app only moves on when another published package is available.\n\nA revoked package also can't be reactivated, so revoking in a panic can remove an option.\n\nWhat I'd do:\n\n1. **Revoke** it to protect the reps who haven't restarted the app yet.\n2. **Publish a new package** built from the last good version in Git, assigned to everyone. This is the real rollback.\n3. Tell reps exactly what to do: sync, close the app, open it again. A package is only applied when the app starts.\n4. Watch the installation details to see who still has the bad version.\n5. Check that data captured with the faulty version uploaded correctly.\n\nIf the fault stops sync itself, reps can't receive the fix that way, so support has to handle those devices one by one, and save unsent data before any reinstall.\n\nTo avoid it next time: tag every release in Git so the last good build takes minutes, assign to a pilot group for a few days, and avoid publishing on a Monday morning.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_task_revoke_dep_pkg.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_concept_dep_intro.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-01",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is Consumer Goods Cloud and what are its main parts?",
+    "answer": "It is Salesforce's industry product for companies that make goods and sell them through retailers, such as drinks, snacks or household brands. Salesforce now markets it as **Agentforce Consumer Goods**, formerly Consumer Goods Cloud. Help pages and most project teams still say \"Consumer Goods Cloud\" or \"CG Cloud\", so I use both names.\n\nThe main parts:\n\n- **Retail Execution (RE)**: planning store visits and doing the work in the store, such as shelf checks, surveys and orders.\n- **Direct Store Delivery (DSD) and van sales**: routes, tours, vehicles, deliveries, returns and payments.\n- **Trade Promotion Management (TPM)**: planning promotions with retailers, funding them, and settling claims.\n- **Offline mobile app and Sync Management**: the field app and the admin tool that controls what data reaches the device.\n- **Real-Time Reporting (RTR)**: configurable reports on the promotion and account numbers.\n\nA simple way to explain it: a key account manager plans and funds a promotion with a retail chain in TPM, then a field rep visits the stores and checks in RE that the promotion is really on the shelf.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/ap/consumer-goods/cloud/?d=sh",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf"
+    ]
+  },
+  {
+    "id": "cg-02",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are the main objects in the standard (Base Model) retail execution data model?",
+    "answer": "The Base Model uses standard Salesforce objects, and the store is its own record under the account.\n\n| Object | What it holds |\n|---|---|\n| `Account` | The customer, for example the retail chain |\n| `RetailStore` | One physical store linked to a business account |\n| `RetailLocationGroup` | A store group, for example all large-format stores |\n| `InStoreLocation` | A place inside the store: aisle, shelf, backroom |\n| `Product2`, `Assortment` | What you sell, and which products a store may carry |\n| `Promotion`, `PromotionChannel` | A promotion, and the store, group or account it applies to |\n| `Visit` | One rep visit to one store |\n| `AssessmentTask` | One job in the visit, such as an inventory check |\n| `RetailStoreKpi` | The target for a store group |\n| `RetailVisitKpi` | The actual value captured in the visit |\n\nThe pair to remember is the last two: `RetailStoreKpi` is what we expect, `RetailVisitKpi` is what the rep found.\n\nI'd also mention that this describes the Base Model only. The managed package adds `cgcloud__` objects, and the newer platform model is built around Account with a store role instead of `RetailStore`.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_understand_re_models.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-03",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How do assessment indicators, retail store KPIs, action plan templates and visits fit together?",
+    "answer": "In the Base Model each record answers one question.\n\n- **Assessment Indicator Definition**: what do we measure? For example \"Number of facings\", with a data type.\n- **Retail Store KPI**: what target do we expect, for which store group and product? KPIs are set per store group, not per single store.\n- **Assessment Task Definition**: what job does the rep do? For example an inventory check.\n- **Action Plan Template**: which jobs belong together in one visit?\n- **Visit**: which store, when, and by whom?\n- **Retail Visit KPI**: what did the rep actually find?\n\nSetup order:\n\n1. Create the assessment indicator definitions.\n2. Create store groups and add the stores.\n3. Create retail store KPIs with targets for those groups.\n4. Create assessment task definitions and link the indicators.\n5. Create an action plan template with Visit as the target object, add the task definitions, and publish it.\n6. Create the visit and attach the template as its action plan.\n\nTwo things people forget: a published template can't be edited, and a visit can have only one action plan. So get the task list agreed before publishing.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.retail_task_admin_storekpi.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.retail_concept_admin_actionplantemp.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.retail_task_admin_assoc_apt_visit.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-04",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What types of assessment task can a rep perform in a store visit?",
+    "answer": "Consumer Goods Cloud comes with these task types in the Base Model:\n\n- **Inventory check**: is the product available, how many facings does it have, what is its share of shelf, is it out of stock?\n- **Planogram check**: does the shelf match the agreed layout? The rep takes a photo, compares it with the reference image and records the differences.\n- **Promotion check**: is the agreed promotion actually running in the store as planned?\n- **Order creation**: take a new order or reorder a previous one.\n- **In-store survey**: run a survey with store staff or shoppers. This needs Surveys enabled in the org.\n- **Other**: a custom task for anything the first five don't cover.\n\nThe type goes on the assessment task definition, and definitions are bundled into an action plan template so every rep does the same checks.\n\nOne limit worth raising early: in the offline mobile app on the Base Model, only inventory checks and custom tasks are supported. If a client on that model wants offline planogram checks or orders, I'd say so in the first workshop.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.retail_concept_admin_assesstask_types.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_considerations_cg_offline_app.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-05",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is an assortment, and at what level should you assign it?",
+    "answer": "An assortment is the list of products that a store is allowed or expected to carry. Convenience stores and hypermarkets don't stock the same range, so they get different assortments.\n\nThe objects:\n\n- `Assortment`: the header, with its validity dates.\n- `AssortmentProduct`: the products in it.\n- `StoreAssortment`: the link to a store, a store group or an account.\n\nSetup steps:\n\n1. Create the assortment and add the products.\n2. In the Accounts, Stores, Store Groups related list, click Add.\n3. Pick the store group, store or account.\n4. Set the start date, and an end date if the range is seasonal.\n\nI'd assign at **store group** level by default because it is less maintenance. If a store has its own assortment as well as one from its group, the store-level one wins, so I'd keep store-level records for real exceptions.\n\nExample: \"Small format\" stores get 80 core products. One airport shop also needs travel sizes, so it gets its own assortment containing its full range, not just the extra items.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.retail_task_admin_assort_store.htm&language=en_US&type=5",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf"
+    ]
+  },
+  {
+    "id": "cg-06",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Explain promotion, tactic, fund and claim in Trade Promotion Management.",
+    "answer": "I explain them with one story. A snack maker wants a retail chain to push its crisps in June.\n\n- **Promotion**: the overall agreement, for example \"June crisps promotion\", with the customer, products and dates.\n- **Tactic**: one concrete activity inside the promotion that costs money, such as a price reduction, an end-of-aisle display or a leaflet advert. A promotion usually has a few of them.\n- **Fund**: the budget that pays for tactics. A fund can be for a customer, a customer and category, or a customer and brand.\n- **Claim**: what the retailer asks to be paid for running the tactic. Claim types include deduction, credit memo, check request and invoice-based.\n\n| Term | Managed package object |\n|---|---|\n| Promotion | `cgcloud__Promotion__c` |\n| Tactic | `cgcloud__Tactic__c` |\n| Fund | `cgcloud__Fund__c` |\n| Claim | `cgcloud__Payment__c` |\n\nThe last one is a common catch: users see \"Claims\" on screen but the object is called Payment, so searching for a Claim object in reports or Apex finds nothing.\n\nThe people involved are the key account manager (KAM), who plans promotions, and the finance manager, who allocates funds.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.tpm_reference_admin_funds_key_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_admin_claims_key_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.what_is_a_tactic.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-07",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the Consumer Goods Cloud offline mobile app, and how is it different from the standard Salesforce mobile app?",
+    "answer": "The Consumer Goods Cloud offline mobile app is a separate app from the App Store or Google Play, built for reps who work in stores with poor signal. It keeps an encrypted local database on the device, so the rep can run the visit offline and sync later.\n\n| | Salesforce mobile app | CG offline mobile app |\n|---|---|---|\n| Built for | General CRM users | Field reps, merchandisers, drivers |\n| Screens designed with | Lightning App Builder and LWC | Modeler design contracts |\n| Data on device controlled by | Standard mobile settings | Sync Management app |\n\nWhich one works out of the box depends on the data model:\n\n- **Base Model**: the standard Salesforce app works out of the box. The offline app needs custom implementation.\n- **Enhanced Model (managed package)** and **Enhanced Platform Data Model**: the offline app works out of the box. The Salesforce mobile app needs custom work.\n\nNote that the downloaded app is only an empty container. After login, it syncs the app definition and the user's data from Salesforce. So if a rep installs it and sees nothing useful, I look at sync setup and permissions, not at the phone.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.modeler_vscode_getting_started_cgcloud_mobile_app_framework.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_understand_re_models.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-08",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "Which data models can Consumer Goods Cloud retail execution run on, and how do you tell which one an org uses?",
+    "answer": "There are three, and the answer changes which objects, APIs and help pages apply.\n\n| Model | Introduced | Built on |\n|---|---|---|\n| Base Model | 2019 | Standard objects, with `RetailStore` for stores |\n| Enhanced Model | 2022 | Managed package, `cgcloud` namespace |\n| Enhanced Platform Data Model | 2026 | Standard objects on the core platform, using Account for stores |\n\nHow I'd check an org:\n\n1. Setup → Installed Packages. A package with the `cgcloud` namespace means the Enhanced Model.\n2. No such package, but Retail Execution is turned on in Retail Execution Settings: Base Model.\n3. Setup → Company Information → Permission Set Licenses. \"Retail Execution Foundation\" points to the Enhanced Platform Data Model.\n\nFor a new implementation, Salesforce recommends the Enhanced Platform Data Model. The two older models remain supported for existing users, and moving across is a real migration of data and customisations.\n\nI'd do this check before anything else on a new project. A code sample that uses `cgcloud__Order__c` is useless in an org without the package, and the names are close enough that people mix up the documentation.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_understand_re_models.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-09",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What is a sales organisation in Consumer Goods Cloud, and what does it control?",
+    "answer": "In the managed package, a sales organisation (`cgcloud__Sales_Organization__c`) is a business segment used to separate data and processes inside one Salesforce org. It can follow geography, product division or account team. A common setup is one per country.\n\nWhat it controls:\n\n- **Templates**: visit, order, promotion and fund templates belong to a sales org, and records made from them stay with that sales org.\n- **Users**: `cgcloud__Sales_Organization_User__c` maps a user to a sales org.\n- **Calculation**: TPM business years, calendars and batch runs are per sales org.\n\nThere are two user settings to know. **Sales Organization** and **Mobility Sales Org** are both on the user record. The mobility one decides which sales org's data syncs to the offline app.\n\nExample: the US team gets five promotion templates and Canada gets three. A Canadian user sees only the three, without a second Salesforce org.\n\nI'd be clear that it is not the same as a role or a business unit in the sharing model. It segments the process. Record access still depends on org-wide defaults, account teams and sharing rules.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_sales_org_unit_key_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_admin_assigning_a_user_to_a_sales_organization.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_sales_org_strategy_example.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-10",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "How does data sync work in the offline mobile app? Explain tracked objects, named queries and named fetch trees.",
+    "answer": "Sync is configured in the **Sync Management** app, which comes from the Mobile Sync managed package. On each sync, changed records go up to Salesforce and only the required records come down.\n\n- **Tracked object**: one Salesforce object that should reach the device, with a Where clause for which rows. No tracked object, no data.\n- **Named query**: a reusable SOQL result, usually a list of IDs, that tracked objects refer to. It keeps the filter logic in one place.\n- **Named fetch tree (NFT)**: a parent object with its children, fetched in one request. It is useful when a rep suddenly needs a store that isn't on the device.\n- **Sync assignment**: which user, profile or role gets which configuration.\n\nExample filters:\n\n```text\nAccount      Id IN ::AccountsVisited::\nRetailStore  Id IN ::StoresVisited::\n```\n\nTypes of sync to know:\n\n- **Initial sync**: the first full load, with data, metadata and the app definition.\n- **First Sync of Day**: clears data no longer needed and refreshes the rest. It blocks the user until it finishes.\n- **Background sync**: runs on a timer, either complete or upload only.\n\nIf a field is missing on the device, I check the tracked object, then the `MobilityRelevant` field set, then field permissions.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_concept_high_level_sync_process.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_concept_named_fetched_trees.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_admin_define_mobile_relevant_fields.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-11",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "How do you customise the offline mobile app and get the change to reps?",
+    "answer": "You use the **Visual Studio Code based Modeler**. The app is defined by XML files called design contracts, plus JavaScript for logic. There are contracts for UI, processes, business objects and data sources. Building them creates runtime artifacts (RTAs), which the app interprets on the device.\n\nThe workflow:\n\n1. Download the Modeler Design Contracts package from the Custom - Managed section of Lightning App Builder.\n2. Put the contracts in Git and create a feature branch.\n3. Create a workspace, change core contracts or add a custom module.\n4. Build, then test in the simulator.\n5. Package it.\n6. In Sync Management → Deployment Packages, upload the zip and assign it to test users first, then everyone.\n\n```text\nsf modeler workspace create\nsf modeler workspace add\nsf modeler workspace build\nsf modeler workspace server start\nsf modeler workspace package\n```\n\nA new field usually needs two changes: the sync side (tracked object and field set) so the data arrives, and the Modeler side so the screen shows it. Doing only one is the usual reason it \"doesn't work\".\n\nI'd keep custom modules apart from core contracts, because Salesforce ships new core contracts with each release and you have to merge them.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.modeler_vscode_customization_workflow.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_deploy_cg_offline_app.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.modeler_vscode_getting_started_cgcloud_mobile_app_framework.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-12",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How does automatic visit planning work in the managed package, and what has to be in place?",
+    "answer": "Automatic planning generates visits from rules you store on the customer, so managers don't create them by hand.\n\nThe rules sit in the **customer visit settings**: visit template, frequency in weeks, planning mode, day of week, time of day, duration, management type and validity dates. A frequency of 2 means one visit every two weeks.\n\nFor a visit to be generated:\n\n- The rep is an active customer manager of that account in the week selected, with a matching management type.\n- The customer visit setting is valid on that date and uses an active visit template.\n- The sales org is the same for the customer, the template and the planning run.\n\nTo run it: Visits → Visit Planning → choose the sales org and week → Generate Visits.\n\nThe planning mode matters too. \"Start Week\" plans from a fixed week. \"Last Call & Frequency\" counts from the last completed visit, which is better when reps often move visits around.\n\nIf a manager says some stores got no visits, I'd check in this order: customer manager dates, visit setting dates, template active, sales org match. Visits generated on a rep's non-working day come out as Unscheduled, so they can look missing when they aren't.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_automatic_call_planning.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_admin_add_customer_visit_setting.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_admin_create_calls_automatically.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-13",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "What is the difference between a fixed fund and a rate-based fund?",
+    "answer": "Both are budgets for promotions. The difference is where the money comes from.\n\n| | Fixed fund | Rate-based fund (RBF) |\n|---|---|---|\n| Amount | Set up front | Earned from planned volume or revenue |\n| Example | 50,000 for Retailer A this year | 0.40 per case sold to Retailer A |\n| Good for | One-off or strategic budgets | Fair share across large and small retailers |\n\nAn RBF can use currency per case, percent of revenue, or a fixed total spread over the product hierarchy.\n\nMoney moves with **fund transactions**:\n\n- **Initial**: puts money into the system.\n- **Transfer**: moves it from one fund to one or more funds.\n- **Drawback**: pulls money from several funds back to one.\n- **Adjustment**: removes money.\n\nBalances change only after the transaction is approved. These are planning budgets, so no money moves between bank accounts. That stays in finance and ERP.\n\nMy usual advice is to use RBFs for the regular trade budget, because a small retailer then earns a smaller budget automatically, and a fixed fund for things like a product launch where volume can't be predicted yet.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_rate_based_funding.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_admin_fund_management.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_concept_fund_transactions.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-14",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "What is the difference between an account plan and a customer business plan?",
+    "answer": "Both show the profit and loss picture for a retailer. The account plan is the view, and the customer business plan (CBP) is where you make changes.\n\n| | Account plan | Customer business plan |\n|---|---|---|\n| Editable | No, it is a view | Yes, for editable KPIs |\n| Scope | Flexible, category not required | Needs a customer and product category |\n| Period | 3 to 18 months | One business year |\n| Multiple versions | Several views | One plan, with scenarios |\n| Calculated | After the CBP | First |\n\nExample: a KAM knows a retailer is opening ten new stores. The baseline volume loaded from the processing services doesn't know that. The KAM raises the baseline in the CBP and clicks **Save and Calculate**. The effective base volume is recalculated and flows into the promotions and the account plan.\n\nCBP **scenarios** let the KAM copy the plan, exclude some promotions, change KPIs, compare, and then activate the best one. The old plan is kept as a scenario.\n\nOne thing I'd tell users: account plan views are refreshed by the nightly batch, so a change made today may not show there until tomorrow.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_account_plan_cbp_parent.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_cbp_calculation.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_account_plan_calculation.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-15",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "expert",
+    "role": "architect",
+    "question": "What are CG Cloud Processing Services, and how do they connect to the Salesforce org?",
+    "answer": "They are Salesforce-run services outside the core org that do the heavy calculation for the managed package. A year of weekly volumes by product, tactic and KPI is far too much for Apex limits, so volumes and KPI results are stored and calculated there.\n\nWhat runs there:\n\n- Promotion, account plan and rate-based fund calculation.\n- Imported measures such as baselines and actuals.\n- For retail execution, jobs like customer segmentation and preparing pricing conditions.\n\nHow they connect:\n\n1. Create the `CGCloud_Services` self-signed certificate and register the processing service in Setup.\n2. Create an OAuth app for the callback into Salesforce. New connected apps are restricted since Spring '26, so use an external client app.\n3. Pair the org, which creates a tenant.\n4. Run **SF Data Sync** to replicate sales orgs, products, customers, templates and KPI setup.\n\nSo there are two copies of master data, and most strange TPM numbers come from them being out of step. My first checks are the SF Data Sync status, then the certificate expiry. After renewing the certificate you must click Register again, because it doesn't update itself.\n\nI'd also say in the design that this belongs to the managed package. Don't assume the same setup for the newer platform model.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_admin_task_tenant_pairing.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_foundation_sync_data_overview.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_admin_pair_processing_service.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-16",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "expert",
+    "role": "developer",
+    "question": "A company has 1,200 reps on the offline app. The morning sync takes 20 minutes and often fails. How do you fix it?",
+    "answer": "I'd measure first, then cut data, then smooth the load.\n\n**Measure.** In Sync Management, Sync History shows duration, record counts and the slow step per user. I'd compare a bad user with a good one. The Named Query Analyzer simulates a user's queries without a device and shows which ones are nested or heavy.\n\n**Cut the data.**\n\n- Fields: sync only what the app uses, through the `MobilityRelevant` field set.\n- Rows: tighten tracked object filters to the rep's own accounts and a short date window.\n- History: set the distribution reorganisation settings for visits and orders, and schedule `CallOrderDistributionReOrgBatch`, so only recent records stay relevant for mobile.\n- Pricing conditions are often the biggest table. Use the newer replication account and sales org fields in the filter instead of the old combined key.\n\n**Smooth the load.** If 1,200 people press sync at 7:30, set a sensible maximum of concurrent users and keep the queue setting on, so extra users wait in line instead of failing. Use upload-only background sync during the day.\n\nI'd roll the new configuration out to one team first through a sync assignment. The main risk is over-filtering: a rep standing in a store with no data is worse than a slow sync, so I'd use a named fetch tree for on-demand store loads.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_concept_named_query_analyzer.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_call_distribution_batch.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.se_sync_setting_queue_sync_users_max_limit.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-17",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "expert",
+    "role": "architect",
+    "question": "Explain Penny Perfect Pricing and how you would feed it from an ERP.",
+    "answer": "Penny Perfect Pricing (PPP) calculates an order price in the field that should match the invoice exactly, by applying conditions in the right sequence. The master for pricing conditions stays external, usually the ERP.\n\nThe building blocks in the managed package:\n\n- **Pricing condition**: a value, such as a base price or discount.\n- **Key type**: what the value depends on, such as product, or customer plus product.\n- **Search strategy**: the order in which key types are tried, most specific first.\n- **Calculation schema**: the ordered steps, for example base price, then discount, then tax.\n\nHow I'd integrate:\n\n1. Agree which ERP condition types are needed in the field. Don't copy everything.\n2. Rebuild that calculation order as the schema and search strategy.\n3. Load conditions through the staging objects, with validity dates, as nightly deltas.\n4. Run the pricing batch that prepares conditions for the app.\n5. Sync only conditions for the rep's sales org and customers.\n6. Compare a few hundred real ERP invoices with PPP results before go-live.\n\nWhat goes wrong: if a mandatory condition such as base price is missing for one product, the order isn't calculated at all. So I'd build a report of active products without a base price, and alert on failed loads.\n\nThere is also an on-platform PPP shared with Manufacturing and Automotive, so confirm which one the org uses.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_penny_perfect_pricing_key_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_advanced_pricing.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_admin_schedule_offcore_batch_process.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-18",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "expert",
+    "role": "architect",
+    "question": "A drinks manufacturer runs SAP and is implementing TPM. Design the integration between the two.",
+    "answer": "I'd start with who owns what, because that settles most arguments.\n\n| Data | Master | Direction | Frequency |\n|---|---|---|---|\n| Customers, products, hierarchies | SAP | To Salesforce | Nightly delta |\n| Baseline volumes | Demand planning | To processing services | Weekly |\n| Actual volumes and spend | SAP or data warehouse | To processing services | Daily or weekly |\n| Promotions and tactics | TPM | To SAP | On approval |\n| Claims and settlement | TPM, paid in SAP | Both ways | Daily |\n\nChoices I'd defend:\n\n- Master data goes into the **Salesforce org** first and reaches the processing services through SF Data Sync. Upsert on external IDs and load parents before children.\n- Volumes go through the **Integration Service APIs** straight to the processing services. Loading millions of weekly measures into custom objects would burn storage for nothing.\n- Promotions from outside go through the **business APIs**, not raw inserts on `cgcloud__Promotion__c`, because templates and calculation have to run.\n- MuleSoft Direct or the Consumer Goods accelerator can speed up accounts, products and hierarchies.\n\nThen sequence the night: master data, SF Data Sync, measures, then the TPM calculation chain. If actuals arrive after the chain has run, the KAM sees yesterday's numbers.\n\nI'd also build a daily reconciliation of total volume per customer between SAP and TPM. Without it, finance stops trusting the system.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_mulesoft_integration.htm&language=en_US&type=5",
+      "https://developer.salesforce.com/docs/industries/rcgps-integration-service/guide/guide.html",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-19",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "expert",
+    "role": "architect",
+    "question": "A global snack company operates in 18 countries and asks whether to use one Salesforce org or several for TPM. What do you recommend?",
+    "answer": "I'd ask three things first: how different are the product and customer hierarchies between regions, are there data residency rules, and does head office need to change plans or only report on them?\n\n| Option | Fits when | Main cost |\n|---|---|---|\n| One org, one sales org per country | Similar processes, central control | Shared limits, shared release dates |\n| One org per region | Regions differ, data rules differ | Cross-region reporting must be built |\n| One org per country | Countries really are different businesses | Most expensive to run |\n\nFor 18 countries I'd lean to **one org per region**, with a **sales organisation per country** inside each. Salesforce recommends regional orgs for most businesses, because processes stay simpler, compliance is easier, and batch volumes and user load are spread out.\n\nThat last point is very practical. TPM relies on a nightly calculation, and a single org for Asia, Europe and America has no quiet night.\n\nTo control the cost, I'd keep a common core: one shared package of templates, KPI definitions and integrations in source control, deployed to each org, with local additions kept separate. Global reporting goes to Data 360 or the data warehouse.\n\nI'd choose a single org instead if it's only a few similar countries and one central team. The soft limit is 30 sales orgs per org, so 18 would fit, but fitting isn't the same as being a good idea.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_sales_org_strategy.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_sales_org_strategy_example.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.tpm_reference_general_soft_limits.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-20",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "expert",
+    "role": "consultant",
+    "question": "A bakery wants 150 van drivers to sell from the truck, collect cash and print invoices offline. How do you design it?",
+    "answer": "This is **van sales**, not pre-order delivery: the driver decides the order at the store from stock on the van. I'd use the managed package DSD features.\n\n**Setup**\n\n- `Route`: the regular trip, with default driver, vehicle, warehouse and customers in sequence.\n- `Tour`: one day's run, created from the route. The tour template defines vehicle and safety checks, signatures and allowed order types.\n- `Inventory`: stock and cash per tour or vehicle. Inventory transactions record every change.\n- Order templates for van sales and returns, with payment methods.\n\n**The driver's day**\n\n1. Start the tour, do the safety checks, enter the odometer reading.\n2. Check out products from the warehouse and sign.\n3. At each store: create the order from van stock, price it, collect cash, print the invoice, take back damaged goods on a return order.\n4. End the tour, check in leftover stock and settle the cash.\n\n**Points I'd raise early**\n\n- Tours sync only within 7 days of today, so don't plan on longer offline periods.\n- All van sales orders must be completed or cancelled before the tour can be closed.\n- Ask whether they need promotions or free goods in van orders. The DSD limits page lists this as a separate point, so prove it in a pilot.\n- Test printers on the actual device. An invoice is a legal document, so get finance in each country to approve the layout.\n\nBack-end posting of invoices and stock stays in ERP.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_reference_admin_route_tour_key_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_user_delivery_execution.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_retail_dsd_limit.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cg-21",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you add custom logic when a retail order is saved in the managed package?",
+    "answer": "You use the package's customisation hook instead of a trigger on `cgcloud__Order__c`. You write a global Apex class that implements `System.Callable`, and register it in custom metadata.\n\n```apex\nglobal class RetailOrderSaveHook implements System.Callable {\n    global Object call(String action, Map<String, Object> params) {\n        cgcloud.RE_Order wrapper = (cgcloud.RE_Order) params.get('order');\n        cgcloud__Order__c ord =\n            (cgcloud__Order__c) wrapper.getOrder().getRecord();\n\n        Order_Audit__c audit = new Order_Audit__c();\n        audit.Customer_Ref__c = ord.cgcloud__Customer_Order_Id__c;\n        wrapper.append(audit);   // saved with the order\n        return null;\n    }\n}\n```\n\nTo enable it: Setup → Custom Metadata Types → **CGCloud Process Customization** → new record named `RE_Order_Save`, with your class, method `save`, and Enabled ticked.\n\nWhy the hook is better than a trigger:\n\n- The order, items and your extra records are saved together, all or nothing.\n- You can see the whole order including its items, before it is written.\n- `addRelationship` links child records before any real IDs exist.\n\nFor work after the order is saved, register a class implementing `cgcloud.RE_Order.DoWork`. An error there still rolls everything back, so I'd keep it light and send ERP calls through a Queueable or platform event.\n\nThis covers the desktop order save. Logic that must run offline on the device belongs in Modeler.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/retail_api.pdf"
+    ]
+  },
+  {
+    "id": "cg-22",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Retail Execution and DSD",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Can we switch on Einstein Vision so the app checks planograms from a photo automatically?",
+    "answer": "No. That answer is out of date. **Einstein Vision for Planogram Compliance** was scheduled for retirement in all orgs on July 31, 2023, but older blogs, launch videos and course notes still describe it.\n\nWhat you get today without anything extra: a manager uploads a reference image and links it to an in-store location. The rep takes a photo of the shelf, compares the two by eye and records the differences.\n\nIf the client wants automatic recognition, the route is a **specialist image recognition vendor**:\n\n- **Deep links** between the vendor's app and the CG mobile app, so results such as out-of-stock items come back while the rep is still in the store.\n- **Back-end integration** that loads the results afterwards. The MuleSoft accelerator has an example with Trax that creates or updates Visit and Retail Visit KPI records.\n\nI'd choose by asking what the rep should do with the result. If they must fix the shelf now, use deep links. If it's only for reporting, a scheduled load is simpler.\n\nI'd also budget separately for the vendor licence and for training the model on the client's products. That is often missed when someone assumes it's \"included\".",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=release-notes.rn_retail.htm&language=en_US&release=244&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.retail_deep_linking_setup_parent.htm&language=en_US&type=5",
+      "https://anypoint.mulesoft.com/exchange/org.mule.examples/mulesoft-accelerator-for-consumergoods/minor/5.3/pages/Use%20case%202%20-%20Retail%20execution/"
+    ]
+  },
+  {
+    "id": "cg-23",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Data Model and Architecture",
+    "level": "trick",
+    "role": "architect",
+    "question": "The Enhanced Model and the Enhanced Platform Data Model are the same thing, right?",
+    "answer": "No, and the similar names cause real mistakes. The word to look for is **platform**.\n\n| | Enhanced Model | Enhanced Platform Data Model |\n|---|---|---|\n| Introduced | 2022 | 2026 |\n| Delivered as | Managed package | Standard objects on the core platform |\n| Namespace | `cgcloud__` | None |\n| Position | Supported for existing users | Recommended for new projects |\n\nSo the old rule \"enhanced means managed package\" no longer holds. Someone who prepared from 2023 material will say there are two models, base and enhanced. There are now three.\n\nWhy it matters in practice:\n\n- Code, reports and integrations written for `cgcloud__` objects don't move over without mapping.\n- Set up differs too. For example, on the platform model a **visit specification** decides which activities appear in a visit, where the package uses visit templates.\n- Help pages exist for both, so check the note at the top of the page.\n\nI'd add one caution. The platform version started with merchandising on desktop and mobile, plus order taking on desktop. If a client needs van sales or offline orders, I'd confirm the current release covers it before promising the new model.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.cg_concept_understand_re_models.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=release-notes.rn_retial_introducing_re_on_salesforce_platform.htm&language=en_US&release=264&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cgre_visit_specification_design.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-24",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Trade Promotion Management",
+    "level": "trick",
+    "role": "developer",
+    "question": "You change the formula of a TPM KPI and save the record. Which language is the formula in, and is saving enough?",
+    "answer": "Two traps here.\n\n**The language is JavaScript.** It isn't a Salesforce formula field, and it isn't Apex. KPI definitions hold a small JavaScript function whose inputs are other KPIs or promotion fields:\n\n```javascript\n(PlanEffBaseVolume, PromoVolCase) => {\n    return PlanEffBaseVolume + PromoVolCase;\n}\n```\n\nThe same calculation can run in the browser when a KAM opens a promotion, or in a batch.\n\n**Saving isn't enough.** All KPIs in a KPI set are combined into one JSON configuration, which is stored in the CG Cloud Processing Services. After any change to a KPI definition or KPI set, you have to trigger **UPDATE_KPI_SET** to rebuild that JSON and send it across. Until then the calculation still uses the old configuration.\n\nSo after a KPI change I'd do this:\n\n1. Edit the KPI definition.\n2. Trigger UPDATE_KPI_SET for every KPI set that contains it.\n3. Open a test promotion and check the number.\n4. Recalculate the affected promotions, so stored results match the new formula.\n\nI'd treat KPI changes like code: tested in a sandbox, versioned, and released with a list of affected KPI sets, because one KPI is often an input to several others.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.concept_create_kpi_definitions.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.concept_update_configuration.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "cg-25",
+    "cloud": "consumer-goods-cloud",
+    "topic": "Offline Mobile App and Sync",
+    "level": "trick",
+    "role": "developer",
+    "question": "We already have a great Lightning web component for store issues. Can we just use it in the offline mobile app?",
+    "answer": "Only partly, and not offline. The core screens of the app are Modeler design contracts, not Lightning pages. You can't drag an LWC onto the store cockpit in Lightning App Builder.\n\nThere is now an integrated mode that shows LWC-based features inside the app. The important conditions:\n\n- It works **only while the app is online**.\n- It is off by default and enabled in Sync Settings, for everyone or for specific users.\n- It has its own licence requirements, including the Agentforce for Consumer Goods Cloud add-on.\n\nSo I'd decide by asking one question: must the rep use this without signal?\n\n| Need | Build with |\n|---|---|\n| Must work offline, for example a shelf check | Modeler contracts |\n| Online is fine, for example looking up a case | LWC in integrated mode |\n| Live value from another system | Modeler remote call to an Apex REST endpoint |\n\nThe remote call option is also online only, and it returns JSON, so the screen needs a sensible message when there is no connection.\n\nThe mistake to avoid is demonstrating the LWC on office Wi-Fi and calling it done. I'd test in flight mode before anyone signs off.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ind.se_sync_setting_integrate_lwc_with_cgcloud_offline_mobile_app.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.cg_task_setup_remote_calls.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.modeler_vscode_getting_started_cgcloud_mobile_app_framework.htm&language=en_US&type=5"
+    ]
+  }
+]

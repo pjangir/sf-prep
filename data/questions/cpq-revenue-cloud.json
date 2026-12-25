@@ -1,0 +1,664 @@
+[
+  {
+    "id": "cpq-01",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is Salesforce CPQ and how does it relate to the standard Sales Cloud objects?",
+    "answer": "CPQ (formerly Steelbrick) is a managed package (namespace SBQQ) that replaces native Quotes with its own Quote (SBQQ__Quote__c) and Quote Line (SBQQ__QuoteLine__c) objects, sitting on the standard Opportunity, Product2 and Pricebook. It adds product configuration (bundles, options), pricing logic (price rules, discount schedules), quote documents, and the contract lifecycle (Contract, Subscription, Amendment, Renewal). When a quote is marked Primary, CPQ syncs its lines to Opportunity Products.",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-02",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Explain bundles, options and features.",
+    "answer": "A bundle is a Product2 with child Product Options (SBQQ__ProductOption__c) grouped under Features (SBQQ__ProductFeature__c). In the configurator the rep picks options; each selected option becomes a Quote Line under the bundle parent line. Features control min/max selections. Options can be Required, Selected by default, Quantity Editable, or Bundled (price rolled into the parent).\n\nSetup steps (a service plan bundle):\n\n- Create Product2 records: 'HVAC Service Plan' (bundle) and options 'Quarterly Visit', 'Priority Support', 'Parts Discount'.\n- On the bundle: Related list Features → New: 'Visits' (Min 1, Max 1), 'Add-ons' (Min 0, Max 2).\n- Features → Options: add each option product with its feature, Selected / Required flags, and Quantity.\n- Add Price Book Entries for the bundle and every option in the same price book.\n- Set the bundle's Configuration Type to Allowed or Required so the configurator opens.",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-03",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a Price Rule vs a Product Rule?",
+    "answer": "|  | Product Rule | Price Rule |\n| --- | --- | --- |\n| Purpose | Controls what can be configured | Controls how lines are priced |\n| Types | Validation, Selection, Alert, Filter | Price actions on quote or line fields |\n| Where it runs | Configurator (and on save for validation) | Quote line editor calculation |\n| Parts | Conditions, Actions, Error Conditions | Conditions, Actions, Lookup Queries |\n\nExample (product rule): if Region = West and option 'Priority Support' selected, require 'Quarterly Visit' (Validation type with error message). Example (price rule): if Quantity ≥ 10 on a line, set Additional Discount to 5%.",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-04",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Walk through the CPQ quote lifecycle from opportunity to contract.",
+    "answer": "- Create Quote from the Opportunity (CPQ quick action); it inherits account, price book and currency.\n- Edit Lines: add products, configure bundles, apply discounts; the quote calculator runs price rules.\n- Approvals if discounts exceed thresholds (Advanced Approvals or standard).\n- Generate Document from a Quote Template; send for e-signature (DocuSign / Conga).\n- Mark Primary and the Opportunity Products sync.\n- Close Won → Contracted checkbox on the Opportunity creates a Contract with Subscriptions for recurring lines and Assets for one-time products.\n- Renewal Quote generated automatically (Renewal Forecast / Renewal Quoted) before the contract end date; Amendment Quotes for mid-term changes.",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-05",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you set up a discount schedule and when do you use one vs a price rule?",
+    "answer": "A Discount Schedule (SBQQ__DiscountSchedule__c) is a volume tiers table: 1–9 units 0%, 10–49 units 5%, 50+ 10%, attached to a product (or an option / feature). CPQ applies it automatically as quantity changes. Use a discount schedule for volume-based pricing on a product; use a price rule when the discount depends on other fields (customer tier, region, bundle totals) or must set a specific price.\n\nSetup steps:\n\n- Discount Schedules → New: Name, Type (Range or Slab), Discount Unit (Percent / Amount / Price).\n- Related Tiers → New per tier: Lower Bound, Upper Bound, Discount.\n- On the Product2 → Discount Schedule lookup.\n- Optionally 'Cross Products' or 'Cross Orders' aggregation.",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-06",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "What is the Quote Calculator Plugin (QCP) and when do you write one?",
+    "answer": "QCP is JavaScript (stored in a Custom Script record) that hooks into the quote line editor calculation: onInit, onBeforeCalculate, onBeforePriceRules, onAfterCalculate, isFieldEditable, etc. You write one when declarative price rules can't express the logic: complex proration, tiered pricing across multiple lines, calling an external tax service, or field-level editability by role. Keep it small; QCP runs in the browser on every recalc.\n\nExample (set a line field before price rules):\n\n```javascript\nexport function onBeforePriceRules(quote, lines) {\n    lines.forEach(line => {\n        if (line.record['SBQQ__ProductFamily__c'] === 'Labor' && quote.record['Region__c'] === 'CA') {\n            line.record['Labor_Rate_Multiplier__c'] = 1.15;\n        }\n    });\n    return Promise.resolve();\n}\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-07",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do Quote Templates work?",
+    "answer": "A Quote Template (SBQQ__QuoteTemplate__c) is composed of Template Sections, each pointing to Template Content (HTML text, line items table, terms, signature block) with conditional display. Line Columns define the table. You can have multiple templates (Standard, Detailed, Renewal) chosen at document generation. Merge fields pull from the quote, primary contact, sales rep, template and quote document; for anything else, such as an Account or Opportunity field, add a formula field on the quote. Advanced: Additional Documents to attach PDFs, and Template Content of type 'Quote Terms' with term conditions.\n\nSetup steps:\n\n- Quote Templates → New: name, page settings, font.\n- Template Content records: Header (HTML with {!quote.SBQQ__BillingName__c}), Line Items, Terms, Signature.\n- Template Sections: order them, attach content, set Display Order and conditional print field.\n- Line Columns: Product Name, Quantity, Net Unit Price, Net Total.\n- Test with Preview Document on a quote.",
+    "origin": "doc",
+    "correction": {
+      "reason": "CPQ template merge fields use the form {!quote.Field}, not {!SBQQ__Quote__c.Field}. The supported sources are quote, primaryContact, salesRep, template and document, so other data needs a formula field on the quote.",
+      "sources": [
+        "https://trailhead.salesforce.com/content/learn/modules/quote-templates-in-salesforce-cpq/structure-a-customized-quote-template"
+      ],
+      "original": "A Quote Template (SBQQ__QuoteTemplate__c) is composed of Template Sections, each pointing to Template Content (HTML text, line items table, terms, signature block) with conditional display. Line Columns define the table. You can have multiple templates (Standard, Detailed, Renewal) chosen at document generation. Merge fields pull from Quote, Account and lines. Advanced: Additional Documents to attach PDFs, and Template Content of type 'Quote Terms' with term conditions.\n\nSetup steps:\n\n- Quote Templates → New: name, page settings, font.\n- Template Content records: Header (HTML with {!SBQQ__Quote__c.Name}), Line Items, Terms, Signature.\n- Template Sections: order them, attach content, set Display Order and conditional print field.\n- Line Columns: Product Name, Quantity, Net Unit Price, Net Total.\n- Test with Preview Document on a quote."
+    }
+  },
+  {
+    "id": "cpq-08",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Explain Contracted Pricing and Subscription pricing.",
+    "answer": "Contracted Prices (SBQQ__ContractedPrice__c) on an Account fix a price or discount for a product for that customer for a period; the calculator starts from list price and uses the contracted price as the Special Price, which later discounts are taken from. Subscription products have a Subscription Pricing of Fixed Price or Percent of Total, a Subscription Term (default 12), and are prorated by the quote's Subscription Term / Start-End dates. On contracting they become Subscription records that drive renewals and amendments; the renewal quote picks up the current subscription price unless Renewal Uplift is configured.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Contracted prices do not come ahead of list price. In the CPQ price waterfall the list price comes first, and a contracted price then sets the Special Price that later discounts start from.",
+      "sources": [
+        "https://help.salesforce.com/s/articleView?id=000380701&language=en_US&type=1",
+        "https://trailhead.salesforce.com/content/learn/modules/price-rules-in-salesforce-cpq/learn-when-to-use-special-price-field"
+      ],
+      "original": "Contracted Prices (SBQQ__ContractedPrice__c) on an Account fix a price or discount for a product for that customer for a period; the calculator applies them ahead of list price. Subscription products have a Subscription Pricing of Fixed Price or Percent of Total, a Subscription Term (default 12), and are prorated by the quote's Subscription Term / Start-End dates. On contracting they become Subscription records that drive renewals and amendments; the renewal quote picks up the current subscription price unless Renewal Uplift is configured."
+    }
+  },
+  {
+    "id": "cpq-09",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design pricing for a contractor selling equipment plus a multi-year service plan with regional labour rates and volume discounts.",
+    "answer": "- Products: Equipment (one-time), Service Plan bundle (subscription, Fixed Price, 12-month term) with options for visit frequency.\n- Regional labour: a Labor Rate custom metadata by region; a price rule with a Lookup Query on that table sets Labor_Rate__c on service lines, or a QCP if lookup queries get complex.\n- Volume: a Discount Schedule on equipment for unit tiers; Cross Products = true so mixed equipment SKUs aggregate.\n- Multi-year: quote Subscription Term 36; MDQ (Multi-Dimensional Quoting) on the service options splits them into yearly segments, so each year is a column with a 3% Uplift from Year 2. The top-level bundle product can't be MDQ itself, only its options.\n- Approvals: Advanced Approvals rule when Additional Discount > 15% or Term > 36.\n- Template: Detailed template with year-by-year table for MDQ lines.\n- Contract: Contracted checkbox creates subscriptions; renewal quotes generated 90 days out.",
+    "origin": "doc",
+    "scenario": true,
+    "correction": {
+      "reason": "In MDQ the yearly increase is the Uplift on each later segment, not Renewal Uplift set by a price rule. A top-level bundle product cannot be enabled for MDQ, only products inside the bundle.",
+      "sources": [
+        "https://trailhead.salesforce.com/content/learn/modules/subscription-pricing-in-salesforce-cpq/create-a-multidimensional-quote"
+      ],
+      "original": "- Products: Equipment (one-time), Service Plan bundle (subscription, Fixed Price, 12-month term) with options for visit frequency.\n- Regional labour: a Labor Rate custom metadata by region; a price rule with a Lookup Query on that table sets Labor_Rate__c on service lines, or a QCP if lookup queries get complex.\n- Volume: a Discount Schedule on equipment for unit tiers; Cross Products = true so mixed equipment SKUs aggregate.\n- Multi-year: quote Subscription Term 36; Price Rule adds 3% Renewal Uplift per year via the MDQ (Multi-Dimensional Quoting) segments so each year is a column.\n- Approvals: Advanced Approvals rule when Additional Discount > 15% or Term > 36.\n- Template: Detailed template with year-by-year table for MDQ lines.\n- Contract: Contracted checkbox creates subscriptions; renewal quotes generated 90 days out."
+    }
+  },
+  {
+    "id": "cpq-10",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "developer",
+    "question": "What are the common CPQ performance problems and fixes?",
+    "answer": "- Too many price rules evaluated on every calc: consolidate, set Evaluation Event carefully, use Lookup Queries instead of chains of rules.\n- Large quotes (500+ lines): enable Large Quote Threshold settings, use the 'Calculate Immediately' off, and page the line editor.\n- Heavy QCP with synchronous loops over lines squared: index lines by key once.\n- Twin fields copying too much from Product to Quote Line: trim.\n- Custom triggers on SBQQ__QuoteLine__c: bulkify, and use the CPQ trigger control (SBQQ.TriggerControl.disable()) during bulk operations.\n\nExample (disable CPQ triggers during a migration batch):\n\n```apex\nSBQQ.TriggerControl.disable();\ntry {\n    insert quoteLines;\n} finally {\n    SBQQ.TriggerControl.enable();\n}\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-11",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you use the CPQ API from Apex or an external system?",
+    "answer": "CPQ exposes Apex REST endpoints in the SBQQ namespace: read a quote as a QuoteModel JSON (/SBQQ/ServiceRouter?reader=SBQQ.QuoteAPI.QuoteReader), add products (QuoteAPI.QuoteProductAdder), calculate (QuoteCalculator), save (QuoteSaver), and generate documents. From Apex you call them via HTTP to your own org, or use the SBQQ.ServiceRouter class directly. Use case: a portal where customers self-configure and the Node.js layer builds the quote through the API, then a rep reviews it.\n\nExample (Apex, read a quote model):\n\n```apex\nString quoteJson = SBQQ.ServiceRouter.read('SBQQ.QuoteAPI.QuoteReader', quoteId);\nMap<String, Object> quoteModel = (Map<String, Object>) JSON.deserializeUntyped(quoteJson);\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "cpq-12",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How would you approach a client asking whether to stay on CPQ or move to Revenue Cloud Advanced?",
+    "answer": "I'd frame it as a 3–5 year decision. CPQ is end of sale, not end of life: Salesforce no longer sells it to new customers, but existing ones can renew, add users and get support. The successor is Revenue Cloud Advanced, sold as Revenue Cloud (you may still see its 2026 name, Agentforce Revenue Management). Stay on CPQ if their pricing model is stable, they've invested heavily in QCP and templates, and they don't need usage-based billing. Move to Revenue Cloud Advanced if they are replatforming anyway, want Billing and usage pricing on the same core, need API-first headless quoting, or want Agentforce-driven quoting. Migration is a re-implementation of catalogue and pricing procedures, not a lift-and-shift, so it needs a business case. I'd also want a CPQ specialist in the room for the pricing-rule audit.",
+    "origin": "doc",
+    "scenario": true,
+    "correction": {
+      "reason": "The answer left out that CPQ is end of sale for new customers, which changes the stay-or-move advice, and the names used for its successor.",
+      "sources": [
+        "https://www.salesforce.com/sales/cpq/end-of-life/",
+        "https://help.salesforce.com/s/articleView?id=release-notes.salesforce_release_notes.htm&language=en_US&type=5"
+      ],
+      "original": "I'd frame it as a 3–5 year decision. Stay on CPQ if their pricing model is stable, they've invested heavily in QCP and templates, and they don't need usage-based billing. Move to Revenue Cloud Advanced if they are replatforming anyway, want Billing and usage pricing on the same core, need API-first headless quoting, or want Agentforce-driven quoting. Migration is a re-implementation of catalogue and pricing procedures, not a lift-and-shift, so it needs a business case. I'd also want a CPQ specialist in the room for the pricing-rule audit."
+    }
+  },
+  {
+    "id": "cpq-13",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "trick",
+    "role": "administrator",
+    "question": "If you change a product's list price in the Price Book, do existing quotes update?",
+    "answer": "No. Quote lines snapshot the list price when the product is added (SBQQ__ListPrice__c). A normal recalculation doesn't pull in the new price. To update an open quote, use the Refresh Prices action or re-add the product. Contracted prices and subscriptions likewise hold their own price.",
+    "origin": "doc",
+    "unconfirmed": "The official article covers Refresh Prices for amendment quotes only.",
+    "correction": {
+      "reason": "The answer contradicted itself about re-adding the product and missed the Refresh Prices action, which is how CPQ updates the list price on existing quote lines.",
+      "sources": [
+        "https://help.salesforce.com/s/articleView?id=000381708&language=en_US&type=1"
+      ],
+      "original": "No. Quote lines snapshot the list price when the product is added (SBQQ__ListPrice__c). Re-adding the product or clicking Recalculate does not refresh list price by default; only re-adding does. Contracted prices and subscriptions likewise hold their own price."
+    }
+  },
+  {
+    "id": "cpq-14",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Can a CPQ quote be edited after it's marked Primary and the opportunity is Closed Won?",
+    "answer": "Technically yes unless locked. Best practice is a validation rule or the Contracted flag lock: once Contracted, CPQ sets the quote to Status Accepted and further changes should go through an Amendment quote so subscriptions stay consistent.",
+    "origin": "doc",
+    "unconfirmed": "No official source says that CPQ sets the quote to Accepted once Contracted."
+  },
+  {
+    "id": "cpq-x-01",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A rep at a security equipment company opens a camera bundle on a CAD quote and one option is missing. The same bundle looks fine on USD quotes. What do you check?",
+    "answer": "The currency difference is the clue, so I'd start with the price book entry.\n\n1. **Price book entry:** the option product needs an active entry in the quote's price book **and in the quote's currency**. A missing CAD entry explains this exactly.\n2. **Hidden flag:** check the Product Option record isn't marked Hidden, and that no selection rule is hiding it.\n3. **Option constraints:** look for a constraint record on the bundle with a blank Constrained Option or Constraining Option field. That can stop options showing.\n4. **Cost pricing:** if the option uses the Cost pricing method, it needs a cost record. Without one it can appear the first time and then vanish on reconfigure.\n\nThe fix here is to add the CAD price book entry, then reopen the configurator on a test quote.\n\nTo stop it happening again, I'd build a report of bundle options with no active entry for each currency we sell in, and run it before every product launch. Usually someone loads the USD prices and forgets the others.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000380845&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000381553&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=004637099&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-02",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A sales manager asks why a product listed at $1,000 ended up at $769.50 on a partner quote. The line has a 10% volume discount, a 5% rep discount and a 10% partner discount. How do you explain it?",
+    "answer": "I'd walk down the CPQ price waterfall. Each discount applies to the result of the step before it, not to the list price.\n\n| Step | What changes it | Price |\n| --- | --- | --- |\n| List Price | Price book | $1,000.00 |\n| Regular Price | System discounts: 10% volume | $900.00 |\n| Customer Price | Rep's Additional Discount: 5% | $855.00 |\n| Partner Price | Partner Discount: 10% | $769.50 |\n| Net Price | Distributor Discount: none | $769.50 |\n\nSo it isn't 25% off list. That would be $750.\n\nIf there was a contracted price or an option discount, it would show up as the **Special Price**, before the volume discount.\n\nSome companies want channel discounts taken from list price instead. CPQ supports that with special quote fields such as `ChannelDiscountsOffList__c`, and there are similar ones to apply the partner discount first or the additional discount last. I'd check whether the org has any of those before explaining a price, because they change the order.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000380701&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/discounting-tools-in-salesforce-cpq/configure-partner-and-distributor-discounts"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-03",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A recycling company charges a flat $25 for a pickup of 1 to 20 items and a flat $35 for 21 to 50 items. Which CPQ pricing method do you use, and why not a discount schedule?",
+    "answer": "**Block pricing.** The price is for the whole range, not per unit. A discount schedule still multiplies a unit price by quantity, so 4 items and 15 items would cost different amounts, and here they shouldn't.\n\nSetup:\n\n1. On the product, open the Block Prices related list and add the tiers.\n2. Set the product's Pricing Method to **Block**.\n3. Test quantities 20, 21 and 50 on a quote.\n\n| Name | Lower Bound | Upper Bound | Price |\n| --- | --- | --- | --- |\n| Small | 1 | 21 | 25 |\n| Large | 21 | 51 | 35 |\n\nThe upper bound is **exclusive**, so I enter the first quantity the tier does not cover. Making it equal to the next lower bound also avoids gaps for fractional quantities.\n\nIf they later want \"$1 for each item above 50\", I'd add an overage tier. That needs a custom currency field on Block Price named exactly `OverageRate`.\n\nI'd also warn the client that block-priced products ignore the price book price, don't support contracted pricing, and need separate block price records for each currency.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/pricing-methods-for-salesforce-cpq/implement-block-pricing",
+      "https://trailhead.salesforce.com/content/learn/modules/discounting-tools-in-salesforce-cpq/set-up-volume-based-discount-schedules"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-04",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A client sells an equipment protection plan at 18% of whatever hardware is on the quote, but never less than $500. How do you set that up in CPQ?",
+    "answer": "This is **percent of total** pricing. The plan gets its price from other lines on the quote.\n\nOn the protection plan product:\n\n1. Pricing Method = Percent Of Total.\n2. Percent Of Total (%) = 18.\n3. Percent Of Total Base = Net, if the client wants 18% of the discounted price. Choose List if discounts shouldn't reduce the plan. I'd ask, because it changes revenue.\n4. Set the price book price to $500 and Percent Of Total Constraint to **List price is minimum**.\n\nBy default it counts all non-subscription lines, so I'd narrow it to hardware:\n\n- Add a `Hardware` value to the Percent Of Total Category picklist.\n- Set that category on the plan and on every hardware product.\n\nThings to know:\n\n- Subscriptions are left out unless the product has Include in Percent Of Total ticked.\n- One percent of total product never counts another one.\n- Lines already on a quote keep the old setup, so delete and re-add them when testing.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/pricing-methods-for-salesforce-cpq/implement-percent-total-pricing-method"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-05",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A parent company has negotiated prices that its 12 subsidiaries should also get, except one subsidiary that has its own deal on a single product. How do you set this up in CPQ?",
+    "answer": "I'd use **Contracted Prices** on the parent account and let the hierarchy do the work.\n\n1. Check that Parent Account is filled in on all 12 subsidiaries. Inheritance depends on it.\n2. On the parent, create the contracted prices. For a single product, set Product and Price.\n3. For a deal like \"15% off all accessories\", leave Product blank, enter a discount, and use Filter Field, Operator and Filter Value.\n4. On the one subsidiary with its own deal, create a contracted price for just that product. The child's record wins over the parent's, and the other prices are still inherited.\n\nI would **not** tick Ignore Parent Contracted Prices on that subsidiary. That switches off all inherited prices, not just one.\n\nCommon problems:\n\n- Two contracted prices for the same product on one account. CPQ uses only one, and you can't control which.\n- Quote lines take a snapshot when they are added, so a new contracted price doesn't change lines already on a quote.\n- Products using block or percent of total pricing don't support contracted prices.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/pricing-methods-for-salesforce-cpq/create-account-based-contracted-pricing"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-06",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is the difference between an amendment and a renewal in CPQ, and what records does each one create?",
+    "answer": "An **amendment** changes a contract that is still running. A **renewal** starts the next term when it ends.\n\n| | Amendment | Renewal |\n| --- | --- | --- |\n| When | Mid-term | For the period after the end date |\n| Example | Add 10 licences in month 6 | Another 12 months |\n| Started by | Amend on the contract | Renewal Forecast / Renewal Quoted on the contract, or Renew |\n| Price | Prorated for the time left; existing lines show $0 | Full term, using the account's Renewal Pricing Method |\n| Result | New subscription records on the same contract | Renewal opportunity and quote, then a new contract |\n\nThe part people miss is that an amendment **does not edit** the original subscription. CPQ adds a new subscription record for the change. If a customer has 50 licences and adds 10, you see one record for 50 and one for 10. To cancel, the rep sets the quantity to 0, CPQ calculates a prorated credit and the original subscription gets a Terminated Date.\n\nSo any report on active quantity has to add the subscription records together. Reading one record gives the wrong number.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/contract-amendments-with-salesforce-cpq/change-an-existing-contract",
+      "https://help.salesforce.com/s/articleView?id=000381709&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "cpq-x-07",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "basic",
+    "role": "administrator",
+    "question": "Legal wants a data processing annex in the quote PDF, but only for customers in the EU. How do you do this without creating a second quote template?",
+    "answer": "I'd use a **Conditional Print Field** on the template section, so one template serves everybody.\n\n1. Create a formula checkbox on the Quote, for example `Include_EU_Annex__c`, that is true when the account's billing country is in the EU.\n2. Add the API name `Include_EU_Annex__c` as a value in the **Conditional Print Field** picklist on the Template Section object.\n3. Create Template Content for the annex text.\n4. Add a Template Section that uses that content, select the field in Conditional Print Field, and set a page break if legal wants a new page.\n5. Preview one EU quote and one US quote.\n\nI prefer a formula over a manual checkbox because the rep can't forget it.\n\nIf legal only needs one or two extra clauses rather than a whole annex, I'd use **Quote Terms** with Term Conditions. I'd mark those terms **Locked**, because otherwise a rep can edit the wording for a quote through Modify Quote Terms.\n\nA second template would also work, but then every wording change has to be made twice.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/quote-templates-in-salesforce-cpq/add-conditions-to-template-sections",
+      "https://trailhead.salesforce.com/content/learn/modules/quote-templates-in-salesforce-cpq/show-dynamic-quote-terms"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-08",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What are the main building blocks of the new Revenue Cloud, and how do they map to what you know from CPQ?",
+    "answer": "Revenue Cloud is built on the core platform with standard objects such as Quote, Order and Asset. CPQ is a managed package with its own `SBQQ__` objects.\n\n| Area | Salesforce CPQ | Revenue Cloud |\n| --- | --- | --- |\n| Catalogue | SKU-based bundles and options | Product Catalog Management: attributes, classifications, bundles |\n| Configuration | Product rules | Product Configurator with configuration rules or constraints |\n| Pricing | Price rules and QCP | Pricing procedures and decision tables |\n| Quoting | Quote Line Editor | Transaction Management on standard quotes and orders |\n| After the sale | Contract and subscription records | Assets that you amend, renew or cancel |\n| Billing | Salesforce Billing package | Billing on the same platform |\n\nA simple example of the difference is a laptop in three sizes and four colours. In CPQ that often becomes many SKUs or options. In Revenue Cloud it can be one product with size and colour as **attributes**, inherited from a `Laptop` product classification.\n\nI'd be clear that it isn't an upgrade of CPQ. It's a different product, so knowing the concepts helps, but the setup is new.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/sales/cpq/end-of-life/",
+      "https://trailhead.salesforce.com/content/learn/modules/product-catalog-management-with-revenue-cloud/work-with-product-classifications",
+      "https://trailhead.salesforce.com/content/learn/modules/revenue-cloud-design/configure-pricing-for-products",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ind.rev_migration_revenue_differences_from_cpq.htm&type=5"
+    ]
+  },
+  {
+    "id": "cpq-x-09",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Reps complain that a price rule gives the right price only after they click Calculate twice. How do you find and fix the cause?",
+    "answer": "Needing two clicks means the rule reads a value that isn't ready yet. On the second click it reads the result of the first one.\n\nThe order in one calculation is:\n\n1. On Initialization rules\n2. Formula fields\n3. Before Calculate rules\n4. Quantities\n5. On Calculate rules\n6. Native pricing (block prices, discount schedules)\n7. After Calculate rules\n8. Formula fields again, then totals\n\nThen I check the usual causes:\n\n- **The rule reads a formula field too early.** Quote line formulas are empty at On Initialization, so move it to Before Calculate or later.\n- **It reads a total or net price.** Those are set after native pricing, and formulas on them update only at the end.\n- **Two rules depend on each other in the same event.** All conditions in an event are tested before any action runs, so the second rule doesn't see the first one's change. Put them in different events.\n\nI'd fix it by moving the rule to the right event, not by ticking several events, which just runs it more often.\n\nIf the price keeps falling with every click (100, 90, 81), it's a different bug: the rule uses the same field as source and target. I'd calculate from Original Price instead.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/price-rules-in-salesforce-cpq/sequence-price-rules-for-correct-calculations",
+      "https://help.salesforce.com/s/articleView?id=000381772&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/price-rules-in-salesforce-cpq/learn-when-to-use-special-price-field"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-10",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A customer with 6 licences buys 10 more on an amendment. The discount schedule gives 10% up to 15 units and 20% from 16, and the new line gets 20%. Finance says it should be 10%. Is it a bug?",
+    "answer": "It isn't a bug. The schedule is adding up quantity across the whole quote. The amendment shows the existing line (6) and the new line (10), which makes 16 and lands in the 20% tier.\n\nFirst I'd ask finance what the policy really is. \"Total owned\" and \"this purchase only\" are both normal, and the sales team may have promised the first one.\n\nIf it should be this purchase only, the options are:\n\n| Option | Trade-off |\n| --- | --- |\n| Set Aggregation Scope to None | Each line is judged alone, so two lines of the same product no longer combine on new quotes either |\n| Set Quote Line Quantity Field to Effective Quantity | Existing lines count as 0 on amendments, but it breaks if the rep raises the existing line's quantity |\n| Sell it as an add-on quote | No config change, but a different sales process and dates to align by hand |\n\nI'd usually test Effective Quantity first, because new business quotes keep working the same way.\n\nI'd also check the **Cross Orders** setting. If it's on, CPQ counts past purchases too, including old assets with no date limit unless you add a Constraint Field.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=001176946&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/discounting-tools-in-salesforce-cpq/configure-quantities-for-discount-schedules"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-11",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "An org has 60 price rules, one for each combination of region, product family and SLA level. Every price change means editing rules. How do you redesign it?",
+    "answer": "The logic is the same in all 60 rules and only the values differ. So the values should be data, and one **lookup price rule** should read them.\n\n1. Create a custom object `Rate__c` with Region, Product Family, SLA and Price.\n2. Load 60 records, one per combination.\n3. Create one price rule: Evaluation Scope = Calculator, Lookup Object = `Rate__c`.\n4. Add three Lookup Queries: quote region = `Region__c`, line product family = `Product_Family__c`, quote SLA = `SLA__c`.\n5. Add one Price Action that writes `Price__c` into the quote line's List Price.\n\nNow the pricing team updates records and nobody edits rules.\n\nWhat can go wrong:\n\n- **More than one match** gives an error and stops the calculation. I'd add a unique key field on the object, such as region + family + SLA, to block duplicates.\n- **No match** isn't an error. The price just isn't changed, so I'd add a validation or alert to catch it.\n- **Too many query rows:** CPQ merges the criteria for all lines into one big query, so it can pull far more rows than you expect. If the table gets large, split it by something natural such as region, and add price conditions so each rule runs only when needed.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/price-rules-in-salesforce-cpq/consolidate-price-rules-by-using-lookup-queries",
+      "https://help.salesforce.com/s/articleView?id=000383603&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000318758&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-12",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A customer has three CPQ contracts ending in March, June and September and wants one renewal quote for everything. How do you handle it?",
+    "answer": "CPQ can renew several contracts into one quote. Because the end dates differ, I need a **master contract**.\n\n1. Check that none of the three already has a Renewal Opportunity. With the newer large-scale service, Renew Contracts gives a validation error if it does.\n2. From the account's Contracts related list, select all three and click **Renew Contracts**.\n3. Choose the March contract as the master. The renewal starts the day after the master contract ends, and Salesforce recommends the one with the earliest end date so there are no gaps.\n4. Review the start and end dates on every line before the quote goes out.\n\nThe overlap is the business question. The June and September contracts are still running when the renewal starts in March, so the customer could pay twice for those months. I'd agree one of these with finance first: later start dates on those lines, or a credit for the remaining time.\n\nIf all three contracts already ended on the same day, there would be no need for a master contract. The account field **Combine Co-Termed Contracts on Renewal** then decides whether lines are grouped by contract or put in one list.\n\nFor next time, I'd co-terminate add-on deals when they are sold, so everything ends together.",
+    "origin": "ai",
+    "refs": [
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/salesforce_cpq_contract_configuration_tip_sheet.pdf",
+      "https://help.salesforce.com/s/articleView?id=000384875&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-13",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "The renewals team says about 20 contracts that end next quarter have no renewal opportunity. Hundreds of others are fine. How do you troubleshoot it?",
+    "answer": "Since most work, the feature is set up correctly. I'd look for what these 20 have in common.\n\n1. **Renewal Forecast on the contract.** If it's false, nothing was requested. Maybe the automation that ticks it missed them.\n2. **Account Renewal Model.** It must be Contract Based.\n3. **Apex Jobs.** Look for failed jobs on the date it was ticked. The error is often there.\n4. **Subscriptions.** Products must be renewable (Subscription Type isn't One-time), and Renewal Quantity must be at least 1.\n5. **Price book.** The renewal products need active entries in the renewal price book and in the right currency.\n6. **Blockers.** Validation rules or flows on Opportunity, Opportunity Product, Quote and Quote Line.\n7. **Origin.** Contracts loaded by Data Loader often have missing fields such as Root ID.\n\nPoint 6 surprises people. For a forecast, CPQ creates a temporary quote with lines, prices it, copies the result to the opportunity and deletes the quote. So a validation rule on **Quote Line** can stop the renewal even though nobody ever sees a quote.\n\nAfter fixing the cause, I'd untick Renewal Forecast, save, tick it again on one contract, check it, and then do the rest in small batches.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000381709&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000356398&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-14",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Requirement: discounts over 20% need the sales manager, then the VP. Non-standard payment terms need legal at the same time. After a rejection, people who already approved should not be asked again unless the deal got worse. What do you build?",
+    "answer": "I'd use the **Advanced Approvals** package. Parallel paths and remembering earlier approvals are what it adds over a standard approval process.\n\n**Chains**\n\n- `Sales` chain: step 1 sales manager, step 2 VP. Both rules check discount above 20%.\n- Legal: a single approval rule for payment terms not equal to Net 30. It has only one approver, so it doesn't need a chain.\n\nWhen the rep submits, all chains start together and move independently, so a slow lawyer doesn't hold up the sales manager. The quote is approved when every path is finished.\n\n**Resubmission**\n\nTick **Enable Smart Approvals** on the conditions. After a rejection, the package stores a snapshot of the tested value. If the discount goes from 30% to 25%, approvers for that condition are skipped. If it goes to 35%, they are asked again.\n\n**Also useful**\n\n- The **Preview Approval** button shows the rep who will have to approve before they submit.\n- Approver records can point to a group, so holidays don't block deals.\n\nWhat I'd test: a quote that breaks both rules, a rejection by the VP, and a resubmission with a lower and with a higher discount. Advanced Approvals doesn't lock the record the way a standard process does, so I'd use a read-only Pending record type and a validation rule to stop changes during approval.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-approvals-for-admins/organize-approver-reviews-with-approval-chains",
+      "https://trailhead.salesforce.com/content/learn/modules/advanced-approvals-for-admins/use-smart-approvals-to-evaluate-changes",
+      "https://ideas.salesforce.com/s/idea/a0B8W00000GdeBzUAJ/advanced-approvals-lock-record-when-submit-for-approval"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-15",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A software customer signs a 3-year deal: 100 users in year 1, 200 in year 2, 300 in year 3, with a 5% price increase each year. How do you quote it in CPQ?",
+    "answer": "This is a ramp deal, so I'd use **multi-dimensional quoting (MDQ)**.\n\n1. On the product, add a **Price Dimension** with Type = Year. In a multi-currency org, add one for each currency.\n2. Put the product on a quote with a 36-month term. It shows as three columns.\n3. Enter 100, 200 and 300 as quantities, and 5% uplift in years 2 and 3. Uplift isn't available in year 1.\n4. In the quote template, choose how segments print. Columns work well for three years.\n\nEach column is really its own quote line with its own dates, so reports and automation see three lines.\n\nLimits I'd check first:\n\n- A product at the top of a bundle can't use MDQ. As an option inside a bundle it can.\n- You can't amend several MDQ subscriptions together if their start dates differ.\n- After contracting, each segment is a subscription holding the **net change** from the segment before, so Quantity shows 100, 100, 100. The original 100, 200, 300 is in Segment Quantity. Tell whoever builds the reports.\n\nIf only the price changes and the quantity stays the same, a normal subscription may be simpler. MDQ adds lines, and that matters on large quotes.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/subscription-pricing-in-salesforce-cpq/create-a-multidimensional-quote",
+      "https://trailhead.salesforce.com/content/learn/modules/contract-amendments-with-salesforce-cpq/explore-significant-date-fields-and-multidimensional-quoting",
+      "https://help.salesforce.com/s/articleView?id=000390779&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-16",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How does usage-based pricing work with CPQ and the Salesforce Billing package, from the product to the invoice?",
+    "answer": "CPQ holds the prices and Billing turns the actual usage into charges.\n\n1. **Product:** attach a **Consumption Schedule** with Consumption Rates to the usage product, for example $0.02 per text message up to 10,000 and $0.015 above that.\n2. **Quote and order:** when it's ordered, the schedule and rates are copied to the order product. Later changes to the product don't affect that customer.\n3. **Usage summaries:** Billing creates these for each billing term. They group the usage for a period.\n4. **Usage records:** an integration loads what the customer used.\n5. **Matching:** a usage record joins a summary only if Matching ID, Matching Attribute and Unit of Measure all match.\n6. **Rating and invoice:** Billing works out the price from the quantity and rates, and the invoice run picks up the summary.\n\nThe schedule type matters:\n\n| Type | 12,000 messages |\n| --- | --- |\n| Range (volume) | All 12,000 at $0.015 |\n| Slab (tiered) | 10,000 at $0.02, then 2,000 at $0.015 |\n\nMost problems are at step 5. If usage is loaded but never billed, I compare those three fields first.\n\nFor a new customer I'd design this in Revenue Cloud Usage Management instead, because the older packages are no longer sold.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.blng_ordering_usage_with_consumption.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=blng_usage_fields.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sf.blng_usage_parent.htm&type=5"
+    ]
+  },
+  {
+    "id": "cpq-x-17",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "What is a pricing procedure in Revenue Cloud, and how is it different from price rules in CPQ?",
+    "answer": "A **pricing procedure** is an ordered list of pricing steps, called elements. Each element takes a price in, does one thing and passes the result to the next.\n\nA simple one:\n\n1. **Pricing Setting:** maps the main outputs, such as Net Unit Price and Subtotal\n2. **List Price:** reads the price book entry\n3. **Volume Discount:** applies the quantity tier\n4. **Manual Discount:** applies what the rep typed\n\nThree parts work together:\n\n- **Context definition:** carries the quote data in and the result back\n- **Decision tables:** hold the price data that elements look up\n- **Procedure:** the logic and order\n\n| | CPQ price rules | Pricing procedure |\n| --- | --- | --- |\n| Shape | Separate rules around a fixed waterfall | You design the waterfall |\n| Order | Event, then evaluation order | Position in the list |\n| Runs | Mostly in the browser editor | On the server |\n| Custom logic | QCP in JavaScript | Elements first, code last |\n| Debugging | Recalculate and check line fields | Simulate, and a visible price waterfall |\n\nWhat I like is that you can test it with **Simulate** before any quote uses it, and a rep can hover over the net unit price to see each step.\n\nThe thing to remember is that decision tables must be refreshed after price data changes.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/price-management-with-revenue-cloud/create-a-pricing-procedure-with-the-list-price-element",
+      "https://trailhead.salesforce.com/content/learn/modules/price-management-with-revenue-cloud/add-volume-and-manual-discounts",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ind.rev_migration_revenue_differences_from_cpq.htm&type=5"
+    ]
+  },
+  {
+    "id": "cpq-x-18",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "architect",
+    "question": "A telecom reseller's CPQ quotes have grown from 150 to about 900 lines. Saves fail with Apex CPU and SOQL 101 errors, and generating the contract sometimes never finishes. How do you approach it?",
+    "answer": "I'd first find out which step fails, because calculating, saving, ordering and contracting have different fixes.\n\n**1. Reduce the lines.** I'd ask why there are 900. If it's one line per site, a quantity plus a site list on a child object may bring it back to 150.\n\n**2. Remove automation on quote lines.** Triggers and flows on Quote, Quote Line and Quote Line Group run on every batch. I'd move field updates into price rules or the QCP.\n\n**3. Tune the package.**\n\n- **Quote Batch Size:** smaller batches avoid governor limits but mean more round trips. Salesforce suggests 75 or lower for the SOQL 101 error.\n- **Large Quote Threshold:** above this line count, the editor sends only the needed lines.\n\nThe threshold has side effects. Quote-scoped selection rules aren't supported with it, so an \"auto-add the support plan\" rule silently stops on big quotes. I'd list those rules before turning it on.\n\n**4. Contracting.** Large quotes are contracted in the background, so I'd look in Apex Jobs for the real error. Subscriptions and order products are created about one per line, so automation there is multiplied too. For amendments, I'd use the Large-Scale Amendment and Renewal Service.\n\n**5. Prove it.** Test with 1,000 real lines in a full sandbox, for calculate, save, order, contract and amend.\n\nI'd also agree a maximum size with the business and split bigger deals.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000383156&language=en_US&type=1",
+      "https://help.salesforce.com/s/issue?id=a028c00000qQ5Y4AAK&language=en_US",
+      "https://help.salesforce.com/apex/HTViewSolution?id=000313333&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=000384875&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-19",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "expert",
+    "role": "architect",
+    "question": "A client is moving 4,000 active contracts from an old quoting tool into CPQ. They need to amend and renew them from day one. How do you plan the load?",
+    "answer": "A contract that loads isn't always a contract that can be amended. So my test of success is \"amend and renew works\", not \"row count matches\".\n\n**1. Get a template.** In a sandbox, I quote and contract one example of each deal type by hand: simple, bundle, MDQ, one-time product. Then I export those records and copy how the fields are filled.\n\n**2. Load in order.** Accounts and products, contracts, parent subscriptions, child subscriptions, assets, then subscribed assets.\n\n**3. Fill the fields people miss.**\n\n- `SBQQ__RootId__c`: the 18-digit ID of the bundle's parent record. If it's wrong, the bundle breaks and amendments fail.\n- `SBQQ__Number__c`: needed for line order. If it's blank, lines can go missing.\n- `SBQQ__RequiredById__c` for children, blank for parents.\n- `SBQQ__RenewalQuantity__c` of at least 1.\n- Amendment and renewal price book IDs on the contract.\n\nRoot ID needs a second pass, because the parent's ID exists only after it's inserted.\n\n**4. Disable triggers.** Turn off CPQ triggers during the load with `SBQQ.TriggerControl` or the package setting. Your own flows and triggers still run, so handle those separately.\n\n**5. Check the price.** An amendment uses the **current list price** minus the loaded additional discount. If that doesn't match the old price, amounts will be wrong.\n\n**6. Test** by amending and renewing a sample of each type, and have finance compare the totals.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000384279&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000381565&language=en_US&type=1",
+      "https://developer.salesforce.com/docs/revenue/cpq-developer-guide/guide/cpq-api-disable-apex-triggers.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-20",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "expert",
+    "role": "architect",
+    "question": "Your CPQ release failed: a change set went to production fine, but prices are wrong because the new price rules and custom script are missing. How do you fix the deployment process?",
+    "answer": "Most CPQ configuration is **records, not metadata**. Change sets move fields, flows and Apex. They don't move price rules, product rules, options, discount schedules, template content or the Custom Script holding the QCP. So each release needs two pipelines that go together.\n\n**Now:** compare sandbox and production records, load the missing ones, and recalculate a set of test quotes before telling sales it's fixed.\n\n**Process going forward**\n\n1. Add an **External ID** field to every CPQ config object. Record IDs differ between orgs, so upserts and lookups need a stable key.\n2. Keep the exported records and the QCP source in Git next to the metadata, so there is a review and a history.\n3. Deploy metadata first, then data from parent to child: products, features, options, rules, conditions, actions.\n4. Load new price rules as **inactive**, check them, then activate. Rules with advanced conditions are awkward, because the expression refers to child conditions that don't exist yet. Insert the rule without it and update it afterwards.\n5. Run regression quotes with known net prices after every release.\n\n**Tooling:** for a few changes a month, scripted upserts are enough. With several teams and hundreds of records, I'd pay for a tool that understands related records, such as Prodly.\n\n**What could go wrong:** admins editing rules directly in production. I'd remove that permission, or the next release overwrites their change.",
+    "origin": "ai",
+    "refs": [
+      "https://ideas.salesforce.com/s/idea/a0B8W00000Gdh4oUAB/cpq-productprice-rule-deployment-improvement",
+      "https://appexchange.salesforce.com/appxListingDetail?listingId=a0N30000000q5oPEAQ",
+      "https://help.salesforce.com/s/articleView?id=platform.code_tools_changesets.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-21",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "expert",
+    "role": "architect",
+    "question": "A manufacturer with 250 reps has no quoting tool today. They sell configurable machines, a yearly service plan and pay-per-use monitoring. The sponsor asks for Salesforce CPQ because they used it before. What do you recommend?",
+    "answer": "I'd say it directly: Salesforce CPQ is **end of sale**, so a new customer should plan on **Revenue Cloud**. It also fits this case better.\n\n| Need | Fit |\n| --- | --- |\n| Configurable machines | Attribute-based catalogue and a constraint-based configurator |\n| Yearly service plan | Term-based selling model on the same quote |\n| Pay-per-use monitoring | Consumption pricing, which is limited in CPQ |\n\n**Alternative:** standard Quotes. Fine for simple price lists, not for machines with dependent options.\n\n**Phases**\n\n1. Catalogue and pricing for machines and service plans, with one business unit of about 40 reps.\n2. Approvals, documents, order activation and assets.\n3. Usage pricing and billing, once there is real usage data.\n\n**Before signing**\n\n- Check the licence comparison. Growth, Advanced and Billing include different features, and usage features depend on the Advanced licence.\n- Ask who will own the catalogue. Attributes need clean product data, and that usually takes longer than the configuration.\n- Prototype the hardest machine first.\n\n**Risk I'd tell the sponsor:** their CPQ experience helps with the process but not with the setup, and experienced Revenue Cloud people are harder to find. I'd budget for training.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/sales/cpq/end-of-life/",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ind.revenue_licenses_areas_and_features.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/product-configuration-with-revenue-cloud/explore-product-configurator-with-constraint-rules-engine"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-22",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "expert",
+    "role": "architect",
+    "question": "An existing CPQ customer has decided to move to Revenue Cloud. They have 30,000 active contracts, a 3,000-line QCP and an ERP integration. How do you structure the migration?",
+    "answer": "I'd plan it as a **re-implementation with a period of coexistence**. Salesforce itself says it's a full re-implementation, not an upgrade.\n\n**1. Assess.** List all rules, QCP functions, templates, integrations and reports. For each one: keep, simplify or drop.\n\n**2. Rebuild.** Catalogue first, then pricing procedures, then approvals and documents. Partner tools can extract the catalogue, but they don't convert Apex, QCP code or integrations.\n\n**3. Prove pricing.** Take a few hundred real quotes, price them in both systems and explain every difference. This is the main go-live gate.\n\n**4. Run both.** CPQ and Revenue Cloud can share an org if it has the right licences. New deals start in Revenue Cloud, and existing contracts stay in CPQ until they renew.\n\n**5. Move contracts at renewal.** This avoids converting 30,000 at once. The hard part is assets: amend, renew and cancel expect assets created by activating a Revenue Cloud order. For migrated ones, Salesforce advises creating a new order to get a correct asset.\n\n**What could go wrong**\n\n- Reports split across two models. Build a combined view early.\n- The ERP receives orders from two sources. Add a source field and agree one format.\n- If they use Salesforce Billing, Revenue Cloud orders must bypass it or they can be billed twice.\n\nI'd only choose a big-bang cutover with a few hundred contracts.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ind.rev_data_migration.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.rev_migration_tools.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=ind.rev_cloud_coexistence_billing_package.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=004576665&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-23",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "expert",
+    "role": "architect",
+    "question": "In CPQ you had 300 product rules for an industrial pump: material, pressure, seal and region all depend on each other. You are rebuilding it in Revenue Cloud. How do you model it?",
+    "answer": "I wouldn't convert 300 rules one by one. I'd go back to the engineering facts behind them and model those.\n\n**Which engine?** The configurator offers two:\n\n| | Business Rules Engine | Constraint Rules Engine |\n| --- | --- | --- |\n| Style | If this, then that | Describe what is valid; the engine works out the rest |\n| Best for | Simple products | Many choices that affect each other |\n| Built with | Point and click | Visual Builder or CML code |\n\nThis pump is a clear case for the **Constraint Rules Engine**. \"Above 200 bar, the seal must be type X or Y\" is one constraint. As if-then rules, it takes several.\n\n**Steps**\n\n1. Turn material, pressure, seal and region into attributes on a pump classification.\n2. Use bundle cardinality for simple limits, such as exactly one motor. That needs no rule.\n3. Write constraints for the real dependencies, starting in the Visual Builder and using CML where it gets complex.\n4. Keep commercial rules, such as discounts, out of the model. They belong in pricing and approvals.\n5. Test with a list of valid and invalid pumps signed off by engineering.\n\n**Watch out for**\n\n- Turning on the constraint engine means existing Business Rules Engine rules stop running, unless you route transactions by type.\n- When deploying, products must exist in the target org before the model, because the model refers to product IDs.\n- The engine isn't available in Government Cloud or the EU Operating Zone. Those orgs use the Business Rules Engine.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/product-configuration-with-revenue-cloud/explore-product-configurator-with-constraint-rules-engine",
+      "https://help.salesforce.com/s/articleView?id=ind.configure_advanced_configurator.htm&language=en_US",
+      "https://developer.salesforce.com/docs/revenue/revenue-management/guide/deployment-product-configurator-additional-info.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-24",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Pricing & Quote Calculation",
+    "level": "expert",
+    "role": "developer",
+    "question": "A Quote Calculator Plugin works in the Quote Line Editor, but when a nightly job or an API call recalculates the same quotes, the surcharge is missing or the calculation fails. What is going on?",
+    "answer": "The plugin runs in two places: the **browser** for the editor, and a **server-side Node environment** for background calculation. Code that depends on the browser fails in the second one.\n\nWhat I'd look for:\n\n- **`window`, `document` or other browser objects.** They may not exist on the server.\n- **Callouts to outside systems.** Calls to non-Salesforce endpoints aren't supported in asynchronous calculations.\n- **Fields that aren't loaded.** The calculator loads only certain fields. In the editor, the field may be there because it's in a field set on screen. The safe way is to list it in the Custom Script's Quote Fields or Quote Line Fields.\n\nIf the surcharge comes from an outside service, I'd sync the rates into a custom object on a schedule and query that with the connection CPQ passes in:\n\n```javascript\nexport function onBeforeCalculate(quote, lines, conn) {\n    const ids = [...new Set(lines.map(l => l.record['SBQQ__Product__c']).filter(Boolean))];\n    if (!ids.length) return Promise.resolve();\n    const inList = ids.map(id => `'${id}'`).join(',');\n    return conn\n        .query(`SELECT Product__c, Percent__c FROM Surcharge_Rate__c WHERE Product__c IN (${inList})`)\n        .then(res => {\n            const rates = {};\n            res.records.forEach(r => { rates[r.Product__c] = r.Percent__c; });\n            lines.forEach(l => {\n                l.record['Surcharge_Percent__c'] = rates[l.record['SBQQ__Product__c']] || 0;\n            });\n        });\n}\n```\n\nIt runs one query for all lines and always returns a promise, otherwise CPQ may continue before the data arrives.\n\nThen I'd test three paths for every change: editor, API and background job. I'd also find quotes calculated since the bug started and recalculate them in batches of 1.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/revenue/cpq-plugins/guide/cpq-dev-jsqcp-guidelines.html",
+      "https://help.salesforce.com/s/articleView?id=000382246&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000380849&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-25",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "expert",
+    "role": "consultant",
+    "question": "A client on CPQ and Salesforce Billing activated an order for 40 products. The invoice run finished, but only 37 lines were invoiced. How do you find the other three and stop it from happening again?",
+    "answer": "The run worked for 37 lines, so the scheduler is fine. I'd compare one missing order product with one invoiced one.\n\n| Check on the order product | Should be |\n| --- | --- |\n| Activated | Yes |\n| Charge Type, Billing Rule, Tax Rule, Revenue Recognition Rule | All filled in |\n| Hold Billing | Off |\n| Next Billing Date (or the override) | On or before the run's target date |\n| Invoice Run Processing Status | Pending Billing |\n| Pending Billing Amount | Not zero |\n| Existing invoice line | None on a draft invoice |\n| Tax Calculation Status, if taxable | Complete |\n\nUsual causes:\n\n- Three products were created without billing rules, so the order products copied blanks.\n- The billing rule has Generate Invoice = No, so the line is marked as not to be invoiced.\n- An earlier run failed and left lines in Error. **Clean Up** on the invoice run puts them back to Pending Billing.\n\nTo correct a date, I'd use **Override Next Billing Date** and not edit Next Billing Date directly. Then I'd use Bill Now or wait for the next run.\n\n**Prevention**\n\n- A validation rule so a product can't be activated without its three rules.\n- A daily report of activated order products with a past billing date and no invoice line. Finance should own it.\n\nI'd also check older orders with the same three products. Other customers may be under-billed too.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000265417&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.blng_cleanup_invoice_run.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=002473649&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-26",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "expert",
+    "role": "architect",
+    "question": "A SaaS client wants to sell 1 million API calls per month in the subscription, with extra calls charged by volume. Customers must see their balance during the month. How do you design this in Revenue Cloud?",
+    "answer": "I'd use **Usage Management** in Revenue Cloud, and split it into what is sold, what is used and what is billed.\n\n**Sold**\n\n- A usage resource, `API Call`, with a unit of measure.\n- A subscription product with a **usage grant** of 1,000,000 per month, and overage marked as chargeable.\n- A **rate card** with the overage tiers.\n\n**Used**\n\n1. The rep quotes the product, and entitlement and overage rates are on the quote.\n2. Activating the order creates the asset and a **wallet** that tracks the balance.\n3. The API gateway sends usage, which lands in transaction journals.\n4. Usage is summarised, then rated against the grant and the rate card.\n\n**Billed**\n\n- Rated overage goes to billing with the recurring fee.\n\n**Decisions I'd raise**\n\n- **Volume of data.** I would not send every API call. The gateway should send totals, for example hourly for each customer, with a unique key so a retry doesn't count twice.\n- **How live is \"live\"?** The balance is only as fresh as the last load and summary. I'd agree on hourly in the contract wording.\n- **Unused calls.** Do they expire or roll over? It changes the grant setup and revenue recognition.\n- **Late data.** Decide which month it belongs to.\n\n**Common failure:** blank rates because decision tables weren't refreshed, or records activated in the wrong order.\n\nBefore the first invoice, I'd compare one month of rated usage with the gateway's logs.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/usage-management-foundations/get-to-know-usage-management",
+      "https://help.salesforce.com/s/articleView?id=005385519&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=ind.um_usage_management.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-27",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Salesforce CPQ",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Salesforce CPQ is end of life, so every customer has to migrate now. True?",
+    "answer": "No. It is **end of sale**, not end of life, and the two mean different things.\n\n| | End of sale | End of life |\n| --- | --- | --- |\n| New customers | Can't buy it | Can't buy it |\n| Existing customers | Keep using it, add users, renew, get support | Support stops |\n| Salesforce CPQ | Yes, since 2025 | No date announced |\n\nSalesforce says there is no forced migration. But I wouldn't tell a client to relax either:\n\n- CPQ is in maintenance, so new features go to Revenue Cloud.\n- Things around it can still change. In October 2026 Salesforce published a notice that its Conga partnership, which provides quote and invoice document generation for CPQ and Billing, is ending. Customers have to move to Salesforce Document Generation or license Conga directly.\n\nSo my advice depends on the client. If CPQ is stable, stay, but stop building large new customisations in it and clean up rules that aren't used. If they need usage pricing, API-first quoting or a redesign anyway, start planning the move.\n\nI'd also be careful with blog posts that give an end-of-life date. Unless it's on a Salesforce page, I don't repeat it.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/sales/cpq/end-of-life/",
+      "https://help.salesforce.com/s/articleView?id=005317711&type=1"
+    ]
+  },
+  {
+    "id": "cpq-x-28",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Revenue Cloud, Agentforce Revenue Management, Revenue Lifecycle Management, Revenue Cloud Advanced: are these four different products?",
+    "answer": "No, they are mostly names for the same thing at different times.\n\n| Name | What it means |\n| --- | --- |\n| Revenue Lifecycle Management (RLM) | The early name of the new core-platform product |\n| Revenue Cloud Advanced (RCA) | The later name for RLM, and still used for the licence |\n| Agentforce Revenue Management (ARM) | What Revenue Cloud was called from late 2025 |\n| Revenue Cloud | The current name of the suite |\n\nThe Agentforce name was dropped in September 2026, and the Spring '27 release notes confirm that the original cloud names are back. It was a branding change only. Many help pages, Trailhead modules and API guides still say Revenue Management, so you need to recognise all of them.\n\nThe real trap is older than that. People also said \"Revenue Cloud\" for the CPQ and Billing **managed packages**. So when a client says \"we have Revenue Cloud\", I check:\n\n- Setup → Installed Packages. If there is a Salesforce CPQ package with namespace `SBQQ`, it's the old product.\n- If quotes use the standard Quote object with pricing procedures, it's the new one.\n- Some orgs have both.\n\nI ask this before the first estimate, because the skills, the data model and the roadmap are completely different.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/sales/cpq/end-of-life/",
+      "https://www.salesforceben.com/salesforce-spring-27-confirms-the-end-of-agentforce-cloud-branding/",
+      "https://help.salesforce.com/s/articleView?id=release-notes.salesforce_release_notes.htm&amp=&release=266&amp=&type=5"
+    ]
+  },
+  {
+    "id": "cpq-x-29",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Contracts, Renewals & Billing",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Halfway through a contract, a customer negotiates a lower price for the 200 licences they already have. The rep opens an amendment and can't change the discount on that line. Is it a permission problem?",
+    "answer": "No, it's by design. On an amendment, price, discount and dates are locked for existing lines, because that data already belongs to contracted subscriptions. Changing permissions won't help.\n\nThe supported way is to replace the line:\n\n1. Create the amendment with the date the new price starts.\n2. Set the existing line's quantity to **0**. CPQ calculates a prorated credit for the time left.\n3. Add the same product again as a **new line** with quantity 200.\n4. Put the new discount on the new line.\n5. Check the total. It should equal the price difference for the remaining months only.\n\nThings to check before sending it:\n\n- **End date:** the new line should end with the contract. If Disable Amendment Co-Term is on, it's blank and has to be entered.\n- **Bundles:** if the product is an option that can't go to zero, reconfigure the bundle.\n- **Approvals:** the new line has a real discount, so approval rules will run. That's correct.\n- **Reporting:** it looks like 200 cancelled and 200 new. Tell the churn team, or they'll count it as lost business.\n\nIf the customer is happy to wait, changing the price at renewal is much cleaner.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000382118&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/contract-amendments-with-salesforce-cpq/learn-about-pricing-and-bundling-considerations"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-30",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "trick",
+    "role": "administrator",
+    "question": "In Revenue Cloud you updated a price book entry this morning, but a brand new quote still shows the old price. In CPQ you'd say old quotes keep their snapshot. What is the reason here?",
+    "answer": "It can't be the snapshot, because the quote is new. The likely reason is a **stale decision table**.\n\nIn Revenue Cloud, the pricing procedure doesn't always read the price book entry live. It looks prices up through decision tables, and those have to be refreshed after the data changes. Until then, new quotes get the old price.\n\nWhat I'd do:\n\n1. Find which decision table the List Price element uses, usually Price Book Entries.\n2. Compare its **Last Refreshed Date** with the time of the price change.\n3. Refresh the table, then run **Sync** in Salesforce Pricing Setup.\n4. Create a new quote and look at the price waterfall on the line.\n\nIf it's still wrong:\n\n- Check that the entry has the right price book, currency and **product selling model**. One product can have a monthly price and a yearly one.\n- Check that the active version of the pricing procedure is the one you expect.\n- Look at the pricing log in the Revenue Cloud Operations Console to see what went in and out.\n\nTo prevent it, I'd make the refresh part of the price change process, not something people remember. It's also a classic after a deployment, because decision tables need a manual refresh in the target org too.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005385203&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=005132312&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=ind.pricing_operations_console.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "cpq-x-31",
+    "cloud": "cpq-revenue-cloud",
+    "topic": "Revenue Cloud (new platform)",
+    "level": "trick",
+    "role": "consultant",
+    "question": "A customer has 50 licences and wants 58. A rep who moved from CPQ to Revenue Cloud types 58 in the amendment and the total becomes 108. What happened?",
+    "answer": "The two products expect a different number in the same field.\n\n| | Salesforce CPQ | Revenue Cloud |\n| --- | --- | --- |\n| What you enter | The final total: **58** | The change: **8** |\n| To remove 3 | 47 | -3 |\n| Changes are stored on | New subscription records | Asset actions and state periods on the same asset |\n\nSo 58 was added to 50. The rep should enter 8, and the **End Quantity** column should then show 58. If the order isn't activated yet, correct the quote. If it is, amend again with -50 and check the billing.\n\nThere is a similar difference in volume tiers. In CPQ the upper bound is **not** included, so a tier of 1 to 10 stops at 9. In Revenue Cloud both bounds are included, so it covers 10. If you copy tiers across without changing them, customers at the edge get the wrong discount.\n\nFor a company moving between the two, I'd:\n\n- Put End Quantity next to Quantity on the page.\n- Add a check when an amendment more than doubles the quantity.\n- Cover exactly these two points in training, because experienced CPQ users are the ones who make this mistake.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/asset-lifecycle-management-with-revenue-cloud/manage-customer-asset-amendments",
+      "https://trailhead.salesforce.com/content/learn/modules/contract-amendments-with-salesforce-cpq/change-an-existing-contract",
+      "https://trailhead.salesforce.com/content/learn/modules/price-management-with-revenue-cloud/add-volume-and-manual-discounts",
+      "https://trailhead.salesforce.com/content/learn/modules/discounting-tools-in-salesforce-cpq/set-up-volume-based-discount-schedules"
+    ],
+    "scenario": true
+  }
+]

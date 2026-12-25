@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SF Prep</title>
+  <meta name="description" content="Study and practise Salesforce interview questions, cloud by cloud.">
+  <meta name="author" content="Pramod Jangir">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+  <style type="text/tailwindcss">
+    @theme inline {
+      --color-page: var(--page); --color-panel: var(--panel); --color-sunk: var(--sunk); --color-line: var(--line);
+      --color-ink: var(--ink); --color-soft: var(--soft); --color-brand: var(--brand);
+      --color-good: var(--good); --color-good-bg: var(--good-bg); --color-warn: var(--warn); --color-warn-bg: var(--warn-bg);
+    }
+  </style>
+</head>
+<body class="min-h-dvh antialiased">
+  <a href="#main" id="skip" class="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:z-50">Skip to content</a>
+  <div id="app"></div>
+  <div id="notice" role="alert" class="hidden fixed inset-x-4 top-4 z-40 mx-auto max-w-xl rounded-2xl bg-warn-bg text-warn px-5 py-4 text-sm font-medium shadow-lg space-y-1"></div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <dialog id="interview" aria-labelledby="interview-title">
+    <form method="dialog">
+      <h2 id="interview-title" class="text-2xl font-bold">When is your interview?</h2>
+      <label class="block mt-4 text-soft" for="interview-date">Date</label>
+      <input id="interview-date" type="date" class="field w-full mt-1">
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button class="btn btn-main" value="save">Save date</button>
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn btn-quiet ml-auto" value="remove">Remove</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="save-set" aria-labelledby="save-set-title">
+    <form method="dialog">
+      <h2 id="save-set-title" class="text-2xl font-bold">Save this set</h2>
+      <p id="save-set-about" class="mt-2 text-soft"></p>
+      <label class="block mt-4 text-soft" for="set-name">Name</label>
+      <input id="set-name" class="field w-full mt-1" maxlength="60" required autocomplete="off">
+      <p id="save-set-hint" class="mt-2 text-sm text-soft">You will find it on the home page. A set with the same name is replaced.</p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button class="btn btn-main" value="save">Save set</button>
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

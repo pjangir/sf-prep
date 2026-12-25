@@ -1,0 +1,700 @@
+[
+  {
+    "id": "marketing-26",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A hotel chain wants one newsletter where guests in the North, South and West see a different banner and offer. The marketer can't code. What do you suggest?",
+    "answer": "I'd use a **dynamic content block** in Content Builder. It's one email with rules that decide which content each person sees, so nobody has to build three emails or write AMPscript.\n\n1. Make sure the sendable data extension has a `Region` field with clean values.\n2. Create the three banner and offer blocks.\n3. Add a dynamic content block and set the **default** content first.\n4. Add a rule for each region: `Region` equals North shows the North block, and so on.\n5. Preview it against real test records: one per region, one with an empty region and one with a misspelt value.\n\nThings that catch people out:\n\n- Rules are checked in order and the first match wins.\n- If there's no default and no rule matches, the guest sees a gap.\n- The field name in the sending data extension must be the same as the one used in the rules.\n\nThe subject line can be dynamic too.\n\nI'd only move to AMPscript if the content comes from another table or there are too many combinations to manage by hand, such as a different offer for each of 200 hotels.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_ceb_dynamic_content.htm&language=en_US&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/content-builder-features/create-dynamic-content"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-27",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A marketer imports a file with 10,000 customers but the data extension shows only 9,200 rows. Nothing looks broken. What do you check?",
+    "answer": "The missing 800 are usually duplicates or skipped rows, so I'd check these in order.\n\n1. **Primary key.** If `CustomerId` is the key, the data extension keeps one row per ID. A file with repeated IDs ends up smaller.\n2. **Import type.** \"Add only\" ignores IDs that already exist. \"Update only\" ignores new ones. For a full customer file you normally want \"Add and update\".\n3. **Bad rows.** By default the import skips rows with bad data and loads the rest. Typical causes are a date in the wrong format, text longer than the field, or an empty required field.\n4. **File format.** A comma inside an unquoted name shifts the columns.\n\nTo prove it, I'd import the file into a staging data extension with text fields and no primary key, then run:\n\n```sql\nSELECT CustomerId, COUNT(*) AS Copies\nFROM Stg_Customer_Import\nGROUP BY CustomerId\nHAVING COUNT(*) > 1\n```\n\nIf it's duplicates, 9,200 may be the correct number, and the question goes back to whoever makes the file. If it's bad rows, fix the format and import again. I'd also set a notification email on the import so someone sees the result every time.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mc_es_import_activity.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000385254&language=en_US&type=1",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mc_es_import_into_de.htm"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-28",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "basic",
+    "role": "administrator",
+    "question": "An external agency will design emails for one of your four brands. They must not see customer data or send anything. How do you set up their access?",
+    "answer": "I'd control three things: where they can go, what they can do and who signs off.\n\n1. **Business unit.** Give them access only to that brand's business unit, not the parent or the other three.\n2. **Role.** Start from the Email Studio **Content Creator** role, which covers content and shared folders but not data or admin. If it doesn't fit, build a custom role and explicitly deny the send and subscriber permissions.\n3. **Approval.** Turn on Content Builder Approvals with a workflow where the agency submits and our brand manager approves.\n4. **Named users.** One login per designer with multi-factor authentication, not a shared agency login. Remove them when the contract ends.\n\nThen I'd **log in as a test user with that role** and try to open a data extension and send an email. Users can hold several roles, so a second role given later can quietly open up more than you planned.\n\nFor previews, I'd give them a small data extension of made-up people, so they can test personalisation without real customers.\n\nOne warning: approvals affect the whole team's way of working, so tell everyone before switching it on.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.mc_overview_roles.htm&amp=&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=sf.mc_overview_email_studio_roles.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_ceb_approvals.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-29",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "basic",
+    "role": "administrator",
+    "question": "The service team has 2,300 customers with an open complaint. They want them left out of all promotions, but order emails must still go. What do you use?",
+    "answer": "I'd use a **suppression list** and select it on the promotional sends and journey email activities. Anyone on it is left out of that send even if they're in the audience.\n\nI would not unsubscribe these customers. They haven't opted out, and when the complaint closes we'd have no clean way to know who to switch back on.\n\n| Option | Good for |\n|---|---|\n| Suppression list | A maintained do-not-contact group, reused across sends |\n| Exclusion list | Leaving another audience out of one particular send |\n| Publication list | Customers' own opt-in or opt-out per type of email |\n| Auto-suppression | Addresses to block across the account or business unit automatically |\n\nSetup:\n\n1. Refresh the list every night from the open cases, so people come off it when the case closes.\n2. Add it to every promotional send and email activity.\n3. Leave it off the order confirmation, and test that one with a suppressed address.\n\nAuto-suppression saves selecting the list each time, but it's applied without anyone choosing it. I'd keep it for groups such as a legal block list, and check its scope carefully before using it here because of the order emails.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=sf.mc_es_suppression_lists.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_es_auto_suppresion_lists.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_jb_configure_the_send_email_activity.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-30",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A software company already has a contact form on its website that it likes. It has just bought Account Engagement (Pardot). Do they need to rebuild the form?",
+    "answer": "No. They can keep it and connect it with a **form handler**. The form stays on their site with their design, and a copy of the submission goes to Account Engagement as a prospect.\n\n| | Account Engagement form | Form handler |\n|---|---|---|\n| Who controls design | Built in Account Engagement | Their web team |\n| Progressive profiling | Yes | No |\n| Built-in bot protection | Yes | Honeypot field you add yourself |\n| Form views and error data | Yes | No |\n\nSetup:\n\n1. Create the form handler and map each field name on the website form to a prospect field.\n2. Set the success and error locations.\n3. Add completion actions, such as add to a list or notify a sales user.\n4. Point the form's action at the form handler URL and submit a test.\n\nThe trap is posting from **their server** instead of the visitor's browser. Then the tracking cookie isn't set, so the prospect is created but their page views aren't linked. Failed submissions aren't logged either, so test required fields carefully.\n\nIf they want to ask returning visitors new questions each time, that's progressive profiling, and I'd rebuild it as an Account Engagement form.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_forms_versus_form_handlers.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000384600&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000383081&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-31",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "A bank wants its own branded page where customers choose which of five newsletters they get, or stop everything. How do you build it in Engagement?",
+    "answer": "I'd build a CloudPage preference centre, with a clear split between topic choices and a full unsubscribe.\n\n**Link in the email.** `CloudPagesURL()` puts the values in an encrypted query string, so customers can't edit someone else's preferences by changing the URL.\n\n```html\n<a href=\"%%=RedirectTo(CloudPagesURL(1234, 'src', 'newsletter'))=%%\">\n  Manage preferences\n</a>\n```\n\n**Page.** Load the current choices, show five checkboxes and an \"unsubscribe from all\" option. On submit, validate on the server and save:\n\n```html\n%%[\n  SET @rows = UpsertData(\"Preferences\", 1,\n      \"SubscriberKey\", @subKey,\n      \"WeeklyNews\", @weekly,\n      \"UpdatedOn\", Now())\n]%%\n```\n\n**Making the choices count.** This is the step people forget. Saving a flag doesn't stop an email.\n\n- For each newsletter, use a **publication list** and select it in the send, or filter every audience on the flag.\n- For \"stop everything\", run a `LogUnsubEvent` call so the status changes in All Subscribers.\n\nI'd store the date of each change for audit, and test with a customer who unsubscribes from everything and then ticks one topic again. The business must decide what that means. In the US, opt-outs must be honoured within 10 business days, but I'd make it immediate.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/custom-preference-center-development/build-your-preference-center",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mc_jb_managing_contacts.htm",
+      "https://help.salesforce.com/s/articleView?id=002743057&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-32",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "A chain of 60 dental clinics wants a reminder 24 hours before each appointment. Patients often reschedule or cancel. How do you design the journey?",
+    "answer": "Sending the reminder is easy. The hard part is not reminding people about an appointment that has moved.\n\n1. **Entry:** one entry per appointment, from an API event or CRM event, carrying `AppointmentId`, date and clinic. Allow re-entry at any time, because a patient can have two bookings.\n2. **Wait by Attribute:** wait until one day before the appointment date.\n3. **Decision split straight after the wait:** check the **live** appointment in contact data. Is it still booked, and is the date the same as the one in journey data? Match on `AppointmentId`, not just the patient.\n4. **Yes** sends the reminder. **No** exits quietly.\n5. When someone reschedules, fire a new entry event for the new date. The old run fails the check at step 3.\n\nWhy step 3 matters: the wait time is worked out when the contact **reaches** the wait. Changing the date later doesn't move it.\n\nEdge cases:\n\n- If the booking is made less than 24 hours ahead, the date has already passed, so the contact goes straight through. Give those a \"see you soon\" message instead.\n- Each wait has a time zone setting. If clinics span zones, split by zone.\n- A blank date also goes straight through, so make it required.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_jb_hold_contacts_wait.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000382101&language=en_US&type=1",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mc_jb_wait_for_a_date_based_on_an_attribute_value.htm&language=en_us"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-33",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "After a Salesforce release weekend, new Account Engagement prospects stop appearing as leads. Marketing says forms still work. How do you find the cause?",
+    "answer": "Forms working means prospects are being created, so the problem is between Account Engagement and Salesforce. The release makes me suspect a change on the Salesforce side.\n\n1. **Is the connector healthy?** In Account Engagement Settings, open Connectors and check that the Salesforce connector is verified and not paused.\n2. **Read the sync errors.** The connector has a Sync Errors view. The message usually names the rule or field.\n3. **Match it to the release.** The connector user follows Salesforce rules like anyone else, so look for a new validation rule, duplicate rule, required field or picklist change.\n4. **Check the connector user.** It needs read, create and edit on leads and contacts, and access to the mapped fields. Look for a changed profile, permission set or login IP range.\n5. **Are the prospects assigned?** An unassigned prospect with no matching lead or contact doesn't create a lead. If an automation rule or completion action used to assign them, check it's still running.\n\nExample: the release added a rule that `Lead_Region__c` is mandatory, and the form never collects it. I'd fill it by default or adjust the rule for the connector user. Then I'd sync one prospect as a test, confirm the backlog clears and add a form test to the release checklist.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000383494&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_sf_connector_considerations.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000382843&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-34",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A live journey is sending an email with the wrong discount: 50% instead of 15%. 6,000 people have it and 40,000 are still waiting to reach that email. What do you do?",
+    "answer": "**First, stop the damage.** Pause the journey, so the 40,000 stay where they are and nothing more goes out. I'd pause rather than stop, because stopping ejects everyone. Emails already queued aren't held by the journey pause, so I'd also pause the triggered send behind that activity.\n\n**Then fix the content.** Correcting it in Content Builder alone is not enough. The send job keeps the version locked when the journey was activated.\n\n1. Open the email activity in the journey, correct the email, and click **Done** so the activity updates.\n2. If the text comes from AMPscript or a referenced content block, use Publish Changes on the triggered send in Email Studio, then restart it.\n3. Check the subject line and preheader separately. They're stored on the activity, not in the Content Builder email.\n4. Send to a test contact and read the **received** email. The preview shows the latest content, which may not be what is being sent.\n5. Resume the journey.\n\nA new journey version is the cleaner route for a bigger change, but it only helps new entrants. The 40,000 would carry on in the old version.\n\n**For the 6,000**, it's a business decision: honour 50% or send a correction. I'd pull the exact list from the send tracking and warn customer service straight away.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005321992&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/journey-campaign-analytics-and-optimization/optimize-customer-journeys-with-versions",
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_jb_pause.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-35",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Explain attribute groups, populations and cardinality in Contact Builder. Why do they matter for journeys?",
+    "answer": "Contact Builder holds the contact model, which is how data extensions relate to a person.\n\n- **Attribute group:** a set of linked data extensions around one subject, such as \"Orders\". It works like a small data model attached to the contact.\n- **Population:** a master set of contacts, such as Customers or Employees. It links one to one on the contact key. Salesforce advises keeping to three or fewer.\n- **Cardinality:** how many rows match. A contact to a loyalty profile is one to one. A contact to orders is one to many.\n\nWhy it matters: a data extension only appears as **contact data** in a journey split if it's linked here. And if you declare the wrong cardinality, journeys give odd results.\n\nExample: `Customers` links to `Purchases` on the contact key as one to many, because one customer buys many times.\n\nWhat I'd watch for:\n\n- Link on **contact key**, not on email address.\n- With one-to-many data, a split on \"order status is shipped\" isn't about one specific order. Compare the order ID with the one in journey data.\n- Don't delete and recreate a relationship. It gets a new internal ID, and running journeys that use the old one can break.\n- Link only what journeys and segmentation need. Reporting tables don't belong here.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/contact-builder-implementation-basics/connect-your-data-sources",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_jb_data_relationships.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000382101&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "marketing-36",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Compliance at an insurance company asks which offer code a given customer was emailed 14 months ago. Can Engagement tell you, and how do you prepare for the next request?",
+    "answer": "Probably not from standard tracking. Data views go back about six months, and they show **that** an email was sent, not the offer code merged into it. For the old request, I'd check the source audience files, any archived data extensions and a tracking extract, and be honest if the code can't be proven.\n\nFor the future, I'd set up a **send log**.\n\n1. Create a data extension from the **SendLog** template. It stores job, list, batch and subscriber IDs for each send.\n2. Add only the fields you need, such as `OfferCode` and `EmailName`. Salesforce suggests 10 custom fields or fewer.\n3. Use the same field name in the sending data extension, or set an AMPscript variable with that name, so the log fills itself at send time.\n4. Turn on row-based retention, and keep the live log small, for example 30 days.\n5. Every night, run a query that copies yesterday's rows to an archive data extension.\n6. Export the archive to the company's own storage for the full legal period.\n\nEngagement isn't a records system, so step 6 is the one compliance should rely on. If they need the exact email as the customer saw it, that's email archiving, a separate feature.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000386631&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&amp=&id=mc_es_send_logging_best_practices.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=000388879&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-37",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "expert",
+    "role": "architect",
+    "question": "A retailer wants a flash sale email to 5 million people, all delivered within one hour of 10:00. They plan to use Journey Builder. What do you tell them?",
+    "answer": "I'd tell them the plan needs work, and show the numbers.\n\n- **Journey Builder:** the published baseline is up to about 2 million emails an hour per tenant. High-Throughput Sending can double that or more, but the capacity is shared with every other journey.\n- **IPs:** a warmed dedicated IP handles roughly 2 million messages a **day**. Five million in an hour needs several warmed IPs, and mailbox providers may still slow it down.\n- **Website:** 5 million emails at once may bring down the shop.\n\nWhat I'd propose:\n\n1. Ask what really has to happen at 10:00. Often the sale starts then, but the email can go out from 08:00 with \"starts at 10\".\n2. Send in waves: most engaged first, long-inactive people not at all.\n3. For a single blast, use a scheduled batch send, not a multi-step journey. Keep the journey for follow-ups.\n4. Prepare the audience the night before in one sendable data extension with every field included. Heavy AMPscript lookups at send time slow it down.\n5. Keep other journeys and automations away from that window.\n6. Talk to the Salesforce account team weeks ahead, and do a large rehearsal.\n\nIf they insist on a journey, turn on High-Throughput Sending. It can't be switched off for that journey later, and it doesn't work with field-level encryption.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_jb_optimize_sending_in_journey_builder.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000320344&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=002376589&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-38",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "expert",
+    "role": "architect",
+    "question": "A hospital group with 400,000 patients wants personalised appointment emails, but security says no health data may be stored in Marketing Cloud Engagement. What are the options?",
+    "answer": "First question: does the email need the health data at all? \"You have an appointment on Tuesday, log in for details\" is often enough, and it avoids most of the problem.\n\nIf sensitive values are still needed:\n\n| Option | What it does | Fits \"not stored\"? |\n|---|---|---|\n| Data at rest encryption | Encrypts files on disk, invisible to users | No, data is still there |\n| Field-level encryption | Encrypts chosen fields in data extensions | No, stored but encrypted |\n| Tokenized Sending | Stores a token and fetches the real value from your system at send time | Yes |\n\nSo the literal requirement points to **Tokenized Sending**. The cost is real:\n\n- It's meant for a new account and only applies to new data.\n- The hospital must run a token service over HTTPS that resolves batches of up to 500 tokens within 60 seconds. If it's down, sends fail.\n- You can't segment on values you don't hold, so audiences are chosen in the hospital's system first.\n\nField-level encryption is simpler if security accepts encrypted storage, but those fields can't be queried or filtered, and it can't be turned off later.\n\nMy recommendation is minimal content plus a secure portal, with a neutral patient key. Names like \"Oncology_Reminder\" should stay out of data extensions, subject lines and URLs.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.mc_overview_tokenized_sending1.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=mc_overview_field_level_encryption_faqs.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_overview_resolve_token_api_specification.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-39",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "A team of six edits journeys and queries directly in production, and last month someone overwrote a live automation. Design a safer release process for Engagement.",
+    "answer": "Engagement doesn't work like a Salesforce org with sandboxes and change sets. The usual approach is a separate **test business unit** and **Package Manager** to promote work.\n\n1. **Environments:** a test business unit with its own data extensions, made-up customers and a From address that's clearly a test.\n2. **Access:** only two release owners can edit in production. Everyone else is read-only there.\n3. **Source control:** keep SQL, AMPscript and SSJS in Git, with a review for each change. Package Manager moves things; it doesn't give you history.\n4. **Promotion:** package the journey or automation with its dependencies and deploy to production.\n5. **Manual checklist:** recreate file locations, pick the sender profile, delivery profile and send classification again, and make sure synchronized data extensions already exist in the target. Journey and event definition keys change too, so any system calling the API needs the new key.\n6. **Smoke test:** run with a few internal contacts, then activate.\n7. **Rollback:** for journeys, keep the previous version. For automations, save a dated copy first.\n\nThe item most likely to hurt is the event key. I'd hold it in the calling system's configuration, not in code.\n\nI'd start with access and Git this week. They stop most accidents before the full process is ready.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_overview_marketing_cloud_package_manager.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=mc_overview_pm_supported_objects.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_overview_create_package_solution.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-40",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "expert",
+    "role": "developer",
+    "question": "A security review finds that your 'view my order' CloudPage uses ?subkey=CUST-1001&order=5567, and changing the number shows another customer's order. How do you fix it?",
+    "answer": "This is a live data leak, so I'd **unpublish the page first**, tell the security and privacy teams, and check how far it was used. Then fix the design.\n\nThe cause is that the page trusts whatever is in the URL. Base64 or hex encoding isn't a fix, since anyone can decode it.\n\n1. **Encrypt the link** with `CloudPagesURL()`, which puts parameters in an encrypted query string:\n\n```html\n<a href=\"%%=RedirectTo(CloudPagesURL(987, 'orderId', @orderId, 'custRef', @custRef))=%%\">\n  View my order\n</a>\n```\n\n2. **Check on the server that both values belong together** before showing anything:\n\n```html\n%%[\n  SET @orderId = RequestParameter(\"orderId\")\n  SET @custRef = RequestParameter(\"custRef\")\n\n  IF NOT EMPTY(@orderId) AND NOT EMPTY(@custRef) THEN\n    SET @rows = LookupRows(\"Orders\", \"OrderId\", @orderId, \"CustomerRef\", @custRef)\n    SET @ok = RowCount(@rows)\n  ELSE\n    SET @ok = 0\n  ENDIF\n]%%\n```\n\n3. **Show less.** Status and delivery date, not address or payment details.\n4. **Fail quietly** with the same message whether the order is missing or not theirs.\n5. **Add security headers**, such as Content-Security-Policy.\n\nWhat this doesn't solve: a forwarded email still opens the page. If the data is really personal, it needs a login, and CloudPages has no built-in one. I'd link to the shop's own signed-in order page instead. I'd also review every other CloudPage for the same pattern.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=002743057&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-security/secure-your-web-and-landing-pages"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-41",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "A manufacturer has one Salesforce org and three regions (Americas, EMEA, APAC) that market separately with different privacy rules. How would you set up Account Engagement?",
+    "answer": "I'd first test whether they really need separation. If the only differences are language and content, one business unit with folders, lists and dynamic content is much cheaper to run. Separate teams, separate reporting and different privacy rules point to **one Account Engagement business unit per region**.\n\nDesign:\n\n1. Three business units connected to the same org.\n2. **Marketing Data Sharing** decides which leads and contacts each one gets, for example `Marketing_Region__c` equals EMEA.\n3. Fill that field reliably with a flow. A rule uses **one field with an equals match**, the field can't be a formula, and it can't be mapped to a prospect field.\n4. **Pause the connector** before setting or changing the rules, or records can sync to the wrong region.\n5. Bring regions live one at a time.\n\nWhat to agree early:\n\n- A person should sit in **one** business unit. The same lead in two causes sync conflicts, so decide who owns a global account's contacts.\n- A connected campaign syncs with only one business unit. Global campaigns need a parent campaign with one per region under it.\n- What happens when a contact moves region? Their history doesn't simply follow them, so decide who handles it.\n\nAlso check the licence, because multiple business units depend on edition.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.pardot_sf_connector_pbus_parent.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.pardot_sf_connector_setup_selective_sync_guidelines.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_sf_connector_setup_selective_sync_config.htm&amp=&language=en_US&amp=&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-42",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "expert",
+    "role": "architect",
+    "question": "A telecom company runs 45 journeys. Some customers got five promotional emails in two days and unsubscribes are rising. How do you control the pressure?",
+    "answer": "No journey knows what the other 44 are doing, so the control has to sit outside them.\n\n**Measure first.** Count promotional emails per person per week from `_Sent` joined to `_Job`, and check whether unsubscribes rise with the count. That gives a limit based on data, say three a week.\n\n**Agree priorities.** Service messages always go. Then retention, then upsell, then newsletters. This is a business decision, and without it the technical rule just blocks at random.\n\n**Build the cap.**\n\n1. Each promotional email writes to a shared contact log, or a scheduled query builds one.\n2. A frequent query fills `Promo_Cap_Reached` with people at the limit.\n3. Every promotional email activity uses the same exclusion script. If it returns true, the email is skipped:\n\n```html\nRowCount(LookupRows(\"Promo_Cap_Reached\", \"SubscriberKey\", _subscriberkey)) > 0\n```\n\n4. Where possible, filter people out before they enter the journey, because complex scripts slow sending.\n\n**Add Einstein Engagement Frequency** if they're licensed for it. Its split sends saturated people down a quieter path. It adjusts to each person, but it doesn't know your priorities, so I'd use it with the cap, not instead of it.\n\n**Limits to admit:** the query runs on a schedule, so two emails minutes apart can both get through. And I'd retire journeys too. With 45 running, several probably overlap.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000273326&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/einstein-send-time-and-frequency-optimization/send-the-right-number-of-messages",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_jb_configure_the_send_email_activity.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-43",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "trick",
+    "role": "developer",
+    "question": "You need to remove 30,000 closed accounts from a 2 million row data extension every night. A colleague writes DELETE FROM Customers WHERE Status = 'Closed' in a SQL Query activity. Will it work?",
+    "answer": "No. A SQL Query activity only supports **SELECT**. There's no DELETE, UPDATE or INSERT. The activity runs your SELECT and writes the result to a target using Append, Update or Overwrite.\n\nPeople then try \"select the rows to keep and overwrite the same data extension\". Salesforce's documentation says the target can't be a data extension used in the query, so I wouldn't build on that.\n\nWhat I'd do is go through a staging table with two query activities, both on Overwrite:\n\n```sql\n/* Activity 1: target = Customers_Keep */\nSELECT CustomerId, EmailAddress, Status\nFROM Customers\nWHERE Status <> 'Closed' OR Status IS NULL\n\n/* Activity 2: target = Customers */\nSELECT CustomerId, EmailAddress, Status\nFROM Customers_Keep\n```\n\n- Put a Verification activity between them that stops the run if `Customers_Keep` is unexpectedly small. Otherwise a bad first step empties your main table.\n- The `IS NULL` part matters. Without it, rows with no status disappear too.\n- For a few rows, `DeleteData()` in a script works, but not for 30,000 a night.\n- If rows should simply expire by age, use a retention policy instead.\n\nOften you don't need to delete at all: filter closed accounts out when you build the audience. And remember, removing a row doesn't delete the contact.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_as_sql_reference.htm&amp=&type=5",
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_as_use_the_sql_query_activity.htm&type=5",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/deletedata.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-44",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "trick",
+    "role": "developer",
+    "question": "A company in India runs a birthday automation at 08:00 IST. It worked in afternoon testing, but live customers get the email a day late. The query compares the birth date with GETDATE(). Why?",
+    "answer": "Because `GETDATE()` returns Marketing Cloud's **system time**, not Indian time and not the time zone in your user settings. Engagement servers run on Central Standard Time, UTC-6, all year with no daylight saving.\n\nIndia is UTC+5:30, so it's 11.5 hours ahead. At 08:00 IST on 10 March, the server says 20:30 on **9 March**. The query finds people born on 9 March, and they get the email on the 10th.\n\nIt passed in testing because after 11:30 IST both places are on the same date.\n\nThe fix is to convert first:\n\n```sql\nSELECT SubscriberKey, EmailAddress, FirstName\nFROM Customers\nWHERE MONTH(BirthDate) = MONTH(DATEADD(minute, 690, GETDATE()))\n  AND DAY(BirthDate) = DAY(DATEADD(minute, 690, GETDATE()))\n```\n\n690 minutes is 11.5 hours. India has no daylight saving, so a fixed number is safe. For London or New York it isn't, because their offset changes twice a year while the server's doesn't.\n\nRelated traps:\n\n- Data view times such as `_Open.EventDate` are in the same system time, so daily reports need the same shift.\n- With synchronized CRM data, DateTime fields are converted to system time but Date fields are kept as entered.\n- Decide what to do for people born on 29 February.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000381617&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-data-management/query-data-with-sql",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_as_data_views.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-45",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Marketing adds a completion action to a Pardot form today: 'add to the Demo Follow-up list'. They expect last month's 800 submitters on the list. What happens, and what should they do?",
+    "answer": "Nothing happens for the 800. **Completion actions aren't retroactive.** They only run for submissions after the action was added.\n\nTo catch the earlier people, use a tool that looks at existing prospects:\n\n| Need | Tool |\n|---|---|\n| Something should happen each time the form is submitted from now on | Completion action |\n| One-time pull of people who already did it | Segmentation rule |\n| Ongoing rule that also checks existing prospects | Automation rule |\n| A list that adds and removes people as they match | Dynamic list |\n\nHere I'd do two things: keep the completion action for new submitters, and run a **segmentation rule** once for people who submitted that form, adding them to the same list.\n\nThe other half of the trick is the automation rule. It **is** retroactive: when you resume it, it searches every prospect in the account. That's useful, but dangerous if the action is \"notify sales\" or \"assign to user\", because hundreds can fire in one go. Always use the preview to see how many match before you turn it on. The actions aren't undone if you change the rule later.\n\nI'd also ask whether a month-old demo request should get the same follow-up email as a new one.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_completion_actions_considerations.htm&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_automation_choosing_the_right_tool.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=000314998&mode=1&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-01",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "basic",
+    "role": "consultant",
+    "question": "People say 'Marketing Cloud' and mean different things. What are the main products and their old names?",
+    "answer": "The first thing I'd do is ask which one they mean, because they are separate products with different data models.\n\n| Current name | Old name | What it is |\n|---|---|---|\n| Marketing Cloud Engagement | ExactTarget | High-volume email, SMS and journeys on its own infrastructure, with data extensions, SQL and AMPscript |\n| Marketing Cloud Account Engagement | Pardot | B2B marketing automation: prospects, forms, scoring, grading, nurturing |\n| Marketing Cloud Next | None. Sold in Growth and Advanced editions | Newer product built natively on the Salesforce Platform, using Data 360 and Flow |\n| Marketing Cloud Personalization | Interaction Studio | Real-time web and app personalisation |\n| Marketing Cloud Intelligence | Datorama | Cross-channel marketing reporting |\n\nYou'll also hear **Agentforce Marketing**, which Salesforce uses as a newer brand name around Marketing Cloud Next and the wider suite. And Data 360 is the current name for Data Cloud.\n\nIf a job description mentions AMPscript, SQL and Journey Builder, it means Engagement.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/salesforce-marketing-cloud-quick-look/discover-salesforce-marketing-solutions",
+      "https://www.salesforce.com/marketing/cloud/?bc=DB"
+    ]
+  },
+  {
+    "id": "marketing-02",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the difference between a list and a data extension, and when would you use each?",
+    "answer": "A list is a simple collection of subscribers with profile attributes. A data extension is a table whose columns you define, so it can hold subscribers or any related data such as orders, products or store locations.\n\n| | List | Data extension |\n|---|---|---|\n| Structure | Subscribers plus shared attributes | Your own columns, types and primary key |\n| Best for | Small, simple audiences with few attributes | Large audiences, fast imports, relational data |\n| API and triggered sends | Not the first choice | Recommended |\n\nSalesforce's guidance puts the tipping point at about 500,000 subscribers, but in practice I'd use data extensions for nearly everything and keep lists for simple cases and publication lists.\n\nTo email a data extension it must be **sendable**: you mark it as sendable and link one field to the subscriber key, for example `CustomerId` relates to Subscriber Key. It also needs an email address field.\n\nExample: `Customers` is sendable. `Orders` is not; it's there for lookups and segmentation.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/audience-segmentation/organize-your-data",
+      "https://help.salesforce.com/s/articleView?id=mc_es_list_versus_data_extension.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "marketing-03",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is a subscriber key, and what should you use for it?",
+    "answer": "The subscriber key is the text value that uniquely identifies a person in Marketing Cloud Engagement. In Contact Builder the same idea is called the **contact key**, and you should use the same value for both so email, SMS and push all attach to one contact.\n\nWhat makes a good key:\n\n- Unique to the person.\n- Stable. It shouldn't change when they move house or change their email.\n- Not tied to one channel.\n\nSo I would not use the email address. People change it, families share one, and an SMS-only contact doesn't have one. Use a CRM or customer ID instead.\n\nIf Marketing Cloud Connect is in the picture, use the **18-character Salesforce Contact or Lead ID**. Connect only recognises subscribers keyed that way. Watch out for 15-character IDs coming from reports or exports, because they create duplicate subscribers.\n\nIt's worth getting this right on day one, since changing keys later is a proper migration project.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-data-management/design-your-mc-data-model",
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-connect/get-started-with-mc-connect?trail_id=administer-marketing-cloud",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_co_salesforce_data_extensions.htm&type=5"
+    ]
+  },
+  {
+    "id": "marketing-04",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is the difference between Automation Studio and Journey Builder?",
+    "answer": "Automation Studio works on **batches of data**. Journey Builder works on **individual contacts** moving through steps over time.\n\n| | Automation Studio | Journey Builder |\n|---|---|---|\n| Typical work | File imports, SQL queries, extracts, batch sends | Welcome series, abandoned cart, renewal reminders |\n| Starts from | Schedule, file drop or trigger | One entry source, such as a data extension or an event |\n| Logic | Steps run in order for the whole data set | Waits, splits and messages per contact |\n\nThey're usually used together. For example, every night an automation imports the customer file and runs a query that fills a `Renewal_Due` data extension. A journey uses that data extension as its entry source, sends the first email, waits three days, then splits on whether the person clicked.\n\nI'd do the heavy filtering in Automation Studio, not in the journey's entry filter. Salesforce recommends that too, because large-scale filtering inside a journey slows it down.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/automation-studio-activities/automate-marketing-cloud-tasks",
+      "https://help.salesforce.com/s/articleView?id=000320344&language=en_US&type=1",
+      "https://trailhead.salesforce.com/content/learn/modules/journey-builder-campaigns/prepare-the-entry-source"
+    ]
+  },
+  {
+    "id": "marketing-05",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "basic",
+    "role": "developer",
+    "question": "What is AMPscript? Show how you would personalise an email with a fallback and a value from another data extension.",
+    "answer": "AMPscript is Marketing Cloud Engagement's own scripting language. It runs on the server when the message is rendered, and works in emails, landing pages, SMS and push.\n\n```html\n%%[\n  VAR @fname, @memberId, @tier\n  SET @fname = AttributeValue(\"FirstName\")\n  SET @memberId = AttributeValue(\"MemberID\")\n\n  IF EMPTY(@fname) THEN\n    SET @fname = \"there\"\n  ENDIF\n\n  SET @tier = Lookup(\"Loyalty_Levels\", \"Tier\", \"MemberID\", @memberId)\n]%%\n\n<p>Hi %%=v(@fname)=%%,</p>\n%%[ IF NOT EMPTY(@tier) THEN ]%%\n<p>You are a %%=v(@tier)=%% member.</p>\n%%[ ENDIF ]%%\n```\n\nPoints I'd call out:\n\n- `AttributeValue()` reads a field from the sending data extension and returns null if there's no data, which is safer than referencing the field directly.\n- `Lookup()` takes the data extension, the column to return, the column to match and the value. If several rows match, you get the first one found.\n- `LookupRows()` is the better choice when you need several columns or rows.\n- Always handle the empty case, otherwise people get \"Hi ,\".",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/ampscript-for-nondevelopers/use-variables-and-lookup-functionality",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud-ampscript/references/mc-ampscript-utilities/mc-ampscript-reference-utilities-attribute-value.html",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud-ampscript/references/mc-ampscript-data-extension/mc-ampscript-reference-data-extension-lookup.html"
+    ]
+  },
+  {
+    "id": "marketing-06",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What are business units in Marketing Cloud Engagement?",
+    "answer": "Business units are partitions inside one Engagement account. There's a parent at the top and child business units under it, each with its own ID, called the **MID**. Users in a business unit work with that unit's content, data and sends.\n\nCommon reasons to split are different brands, regions or departments that shouldn't see or message each other's customers. For example, a hotel group might have a parent for shared data and one child per brand.\n\nThings to know:\n\n- Content and data extensions can be shared to other business units through the shared folders, with permissions.\n- From a child, a query reads a shared data extension in the parent with the `ent.` prefix, such as `SELECT EmailAddress FROM ent.MasterDataExtension`.\n- Each business unit has a setting for unsubscribes: either they apply to every business unit or only to the one where they happened.\n\nDon't confuse these with Account Engagement business units or Marketing Cloud Next business units. The name is the same but the design is different.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_es_business_units.htm&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-data-management/query-data-with-sql",
+      "https://help.salesforce.com/s/articleView?id=mc_es_enterprise_2_0_and_business_units.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "marketing-07",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "basic",
+    "role": "consultant",
+    "question": "What is the difference between a commercial and a transactional send, and who receives each?",
+    "answer": "It's set by the **send classification** you choose. Commercial means marketing, such as offers and newsletters. Transactional means something the person needs because of an action they took, such as an order confirmation or a password reset.\n\nThe classification decides whether opt-outs are respected:\n\n| Subscriber status | Commercial | Transactional |\n|---|---|---|\n| Active | Sent | Sent |\n| Bounced | Sent | Sent |\n| Held | Not sent | Not sent |\n| Unsubscribed | Not sent | Sent |\n\nHeld means the address has kept failing, so nothing goes to it until it's fixed.\n\nThe mistake to avoid is marking a promotion as transactional to reach people who opted out. That's a CAN-SPAM problem and it generates complaints. If a message is mixed or unclear, I'd classify it as commercial and include the unsubscribe link.\n\nA send classification also ties together the sender profile (who it's from) and the delivery profile (such as the IP and the footer).",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=005228040&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_es_can_spam_requirements.htm&type=5"
+    ]
+  },
+  {
+    "id": "marketing-08",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "Write a query to find customers who were emailed in the last 90 days but never clicked. How would you schedule it?",
+    "answer": "I'd use the `_Sent` and `_Click` data views joined to our own customer data extension.\n\n```sql\nSELECT\n    m.SubscriberKey,\n    m.EmailAddress,\n    MAX(s.EventDate) AS LastSentDate\nFROM Customer_Master m\nINNER JOIN _Sent s\n    ON s.SubscriberKey = m.SubscriberKey\n    AND s.EventDate >= DATEADD(day, -90, GETDATE())\nLEFT JOIN _Click c\n    ON c.SubscriberKey = m.SubscriberKey\n    AND c.EventDate >= DATEADD(day, -90, GETDATE())\nWHERE c.SubscriberKey IS NULL\nGROUP BY m.SubscriberKey, m.EmailAddress\n```\n\nThe date filter on `_Click` has to be in the `ON` clause. In the `WHERE` it would remove the rows with no click, which are the ones I want.\n\nSetup:\n\n1. Create a sendable target data extension with matching columns.\n2. In Automation Studio, create a SQL Query activity and pick the target.\n3. Choose **Overwrite**, because this is a fresh snapshot each time. Update needs a primary key on the target; Append just adds rows.\n4. Put it in a scheduled automation.\n\nData views only go back about six months, so for longer history I'd copy events into my own data extension on a schedule. I'd use clicks rather than opens because opens are inflated by mail privacy features.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-data-management/query-data-with-sql",
+      "https://help.salesforce.com/s/articleView?id=000388879&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000393014&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "marketing-09",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "AMPscript or server-side JavaScript: how do you choose?",
+    "answer": "Both run on the server. My default is AMPscript in messages, and SSJS when the job looks like real programming.\n\n| Need | Pick |\n|---|---|\n| Personalisation, simple IF/ELSE, lookups in an email | AMPscript |\n| Working with JSON or arrays | SSJS |\n| Error handling with try/catch | SSJS |\n| Team new to scripting | AMPscript |\n| CloudPage or script with more logic | SSJS, or AMPscript if it's small |\n\nSSJS has two libraries. **Platform** functions are fine in messages. The **Core** library is meant for landing pages and applications, not email sends.\n\nTwo misunderstandings to clear up:\n\n- SSJS isn't browser JavaScript. It can't touch the DOM or load external libraries.\n- You can mix both on one page, but Salesforce doesn't encourage it, because it becomes hard to follow and debug.\n\nOne limit worth knowing is that `LookupRows()` returns at most 2,000 rows, unordered. Use `LookupOrderedRows()` if the order matters. If an email needs thousands of rows, I'd prepare the data first with a SQL query.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-programmatic-languages/get-to-know-our-programmatic-languages",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/programmatic-content-overview.html",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud-ampscript/references/mc-ampscript-data-extension/mc-ampscript-reference-data-extension-lookup-rows.html"
+    ]
+  },
+  {
+    "id": "marketing-10",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Explain contact entry modes, goals and exit criteria in Journey Builder.",
+    "answer": "**Contact entry mode** decides whether someone can enter more than once:\n\n- No re-entry: once only. Good for a welcome series.\n- Re-entry at any time: they can be in the journey several times at once. Good for order updates.\n- Re-entry only after exiting: one run at a time. Good for abandoned cart.\n\nYou can't change this after activation, so agree it up front.\n\n**A goal** is what success looks like, such as \"made a purchase\". It gives you a measurement, and you can choose to remove people once they meet it.\n\n**Exit criteria** just remove people who no longer belong, such as someone who closed their account. It isn't counted as success.\n\nTiming is the part people miss. Contacts are checked when a wait ends, not at every second. So if someone buys while sitting in a three-day wait, they leave when that wait finishes. If the final check matters, put a short wait before the exit.\n\nExample for abandoned cart: the goal is \"order placed after cart date\" with exit on goal, and the exit criterion is \"marketing consent withdrawn\".",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mc_jb_choose_a_contact_entry_mode.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_jb_goals.htm&language=en&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mc_jb_journey_settings.htm"
+    ]
+  },
+  {
+    "id": "marketing-11",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "What does Marketing Cloud Connect give you, and why can't you send directly to a synchronized data extension?",
+    "answer": "Marketing Cloud Connect links an Engagement account with a Sales or Service Cloud org. You can sync CRM objects into Engagement, start journeys from CRM events, send to leads, contacts, campaigns and reports, and see tracking back in CRM.\n\nOutline of the setup:\n\n1. Check licences and prerequisites, and create a dedicated system user on the CRM side and an API user in Engagement.\n2. Install the managed package in the CRM org and configure the connected app.\n3. Connect the accounts, then finish the configuration on both sides.\n4. In Contact Builder, choose the objects, fields and poll schedule for synchronized data sources.\n5. Test the connection and a small send.\n\nSynchronized data extensions are a copy of CRM data and are **not sendable**. The normal pattern is to query them into a sendable one:\n\n```sql\nSELECT c.Id AS SubscriberKey, c.Email, c.FirstName\nFROM ent.Contact_Salesforce c\nWHERE c.Email IS NOT NULL\n  AND c.HasOptedOutOfEmail = 0\n```\n\nFilter the opt-out field yourself, because a send built this way doesn't automatically respect the CRM opt-out. Also filter what you sync: every synced lead or contact counts as an Engagement contact, even if you never message them.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-connect/get-started-with-mc-connect?trail_id=administer-marketing-cloud",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=mc_co_implement_synchronized_data_sources_best_practices.htm",
+      "https://help.salesforce.com/s/articleView?id=000392617&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "marketing-12",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A partner drops a customer file on SFTP at a different time every night. How do you automate the import and send safely?",
+    "answer": "Because the time varies, I'd use a **file drop** starting source rather than a schedule.\n\n1. The partner uploads to a dedicated subfolder under Import on the Enhanced FTP site.\n2. Create a file drop automation on that folder, ideally with a filename pattern such as \"begins with customers_\".\n3. If the file is zipped or encrypted, start with a File Transfer activity.\n4. Import into a **staging** data extension with Overwrite.\n5. Add a **Verification activity** that checks the staging row count. If it's zero or far below normal, stop the automation and email the team.\n6. Run a SQL query that cleans the rows and updates the master data extension, using the customer ID as primary key.\n7. Send, or let a journey pick up the audience.\n\nThe staging step and the row check are what make it safe. Without them, an empty or half-uploaded file can wipe the audience or email the wrong people.\n\nIf the file lands in Amazon S3, Azure or Google Cloud storage instead, there's a trigger starting source for that. If the partner always delivers by 2 am, a schedule is simpler.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_as_define_a_triggered_automation.htm&type=5",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_as_verification_activity.htm&type=5",
+      "https://help.salesforce.com/apex/HTViewHelpDoc?id=sf.mc_as_triggered_automations.htm&language=en_us"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-13",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Explain SPF, DKIM and DMARC, and what a Private Domain and the Sender Authentication Package add in Engagement.",
+    "answer": "These are DNS-based checks that let a mailbox provider trust that the mail is really from you.\n\n- **SPF** lists which servers may send for the domain.\n- **DKIM** signs the message so the receiver can check it wasn't changed and which domain signed it.\n- **DMARC** checks that SPF or DKIM lines up with the visible From domain, and tells the receiver what to do if it doesn't.\n\nIn Engagement:\n\n| | Private Domain | Sender Authentication Package (SAP) |\n|---|---|---|\n| SPF, DKIM, DMARC on the sending domain | Yes | Yes |\n| Dedicated IP | No | Included |\n| Links and images on your own domain | No | Yes |\n| Reply mail management | No | Yes |\n\nVerifying an address or registering a domain in From Address Management is **not** the same thing. It lets you use the address but doesn't authenticate it.\n\nThis matters more since Google, Yahoo and Microsoft tightened bulk sender rules: authenticate the domain, support easy unsubscribe and keep complaints low. Authentication gets you through the door, but it doesn't guarantee the inbox. Reputation and engagement still decide that.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000383527&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000380272&amp=&language=en_US&amp=&type=1",
+      "https://help.salesforce.com/s/articleView?id=000795011&amp=&language=en_US&amp=&type=1"
+    ]
+  },
+  {
+    "id": "marketing-14",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "In Account Engagement (Pardot), what is the difference between scoring and grading, and how do you use them together?",
+    "answer": "**Score** is how interested the prospect is in us. It's a number that goes up with activity such as page views, form submissions and email clicks.\n\n**Grade** is how interested we are in them. It's a letter based on fit: job title, industry, company size, location, department. Everyone starts at D, and matching the criteria in their **profile** moves the grade up or down by a third, two thirds or a full letter.\n\n| | High grade | Low grade |\n|---|---|---|\n| High score | Send to sales now | Interested but poor fit, such as a student |\n| Low score | Good fit, keep nurturing | Leave alone |\n\nTo put it to work, I'd create an automation rule such as: score above 100 **and** grade B or better, then assign the prospect. Assignment is what lets the connector create a lead in Salesforce if no matching lead or contact exists.\n\nTwo practical points. Editing the scoring rules rescores all prospects, which can set off score-based automations, so plan it. And agree the threshold with sales first, otherwise they'll ignore the leads. To handle old activity, use an automation rule that lowers the score of inactive prospects.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/lead-scoring-and-grading-in-account-engagement/get-started-with-lead-grading",
+      "https://help.salesforce.com/s/articleView?id=mktg.pardot_leadqual_scoring_customize.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.pardot_sf_connector_considerations.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "marketing-15",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "How do you decide between Marketing Cloud Engagement, Account Engagement and Marketing Cloud Next?",
+    "answer": "I'd start with whether they already own something, then look at data, volume and team skills.\n\n| Situation | Where I'd lean |\n|---|---|\n| New customer, already on Sales or Service Cloud | Marketing Cloud Next. Salesforce recommends it as the starting point for new B2B and B2C customers |\n| Existing Engagement customer with many journeys, SQL and AMPscript | Stay on Engagement and add Next through Engagement+ for new use cases |\n| Existing Pardot customer with working nurture programs | Stay, and look at Account Engagement+ |\n| New customer with very high volume or complex batch data needs | Compare Engagement and Next with a proof of concept |\n\nThe real differences:\n\n- **Data:** Engagement uses data extensions and SQL. Next uses Data 360 segments and data graphs.\n- **Orchestration:** Journey Builder versus Flow.\n- **Consent:** Account Engagement has an overall opt-out plus lists. Next is subscription based with no overall opt-out field, so running both needs careful consent matching.\n- **Cost:** Next uses consumption credits, so segment refresh frequency affects the bill.\n\nI wouldn't tell a client that Engagement is being switched off. Salesforce's pricing page says there are no end-of-life or end-of-sale plans. But I'd be honest that Next is where Salesforce is pointing new customers. I'd move use case by use case, not in one big migration.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/marketing/cloud/?bc=DB",
+      "https://www.salesforce.com/marketing/engagement/pricing/",
+      "https://help.salesforce.com/s/articleView?id=005225288&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "marketing-16",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "expert",
+    "role": "architect",
+    "question": "A client used email address as subscriber key for years and now wants Marketing Cloud Connect. How do you plan the change?",
+    "answer": "Connect needs the Contact or Lead ID as the key, so this is a key migration. Engagement can't merge contacts, so a new key means a **new contact**, and the old one stays until it's deleted.\n\nMy plan:\n\n1. **Map.** Build an old-key to 18-character CRM ID table. Decide what to do with duplicates, shared inboxes and people who aren't in CRM.\n2. **Audit.** List every data extension, import, query, journey, CloudPage and API call that uses the key.\n3. **Carry over opt-outs first.** Unsubscribe status belongs to the old subscriber record. Import the new keys with email address and the right status before any send, along with publication list and preference data.\n4. **Switch the feeds** so nothing recreates the old keys.\n5. **Handle journeys.** Let running ones finish on the old key and start new versions fed by the new key.\n6. **Test** one business unit or segment, then cut over.\n7. **Delete old contacts** only after checking suppression and exporting the tracking you need.\n\nRisks I'd tell the client about: engagement history stays with the old key, the contact count goes up while both exist, and missing step 3 means emailing people who opted out. I'd also talk to Salesforce early about what help they offer for key migrations before building it all by hand.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-connect/get-started-with-mc-connect?trail_id=administer-marketing-cloud",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_cab_contact_builder_best_practices.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000381774&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-17",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "expert",
+    "role": "developer",
+    "question": "A SQL Query activity that used to finish now times out. How do you fix it?",
+    "answer": "Query activities are cut off at 30 minutes, so I'd first find out what changed. If it failed once, it may just be load, so rerun it. If it keeps failing, it's usually data growth or a clash with another job.\n\nWhat I'd do, in order:\n\n- **Check overlap.** Look at whether imports, sends or other queries use the same data extensions at the same time, and move them apart.\n- **Split it.** Break one big query into steps with staging data extensions. This helps the most.\n- **Filter early.** Cut the data views down by date in the first step, then join the small result.\n- **Join on keys.** Use primary key fields, and avoid functions on the join or filter column.\n- **Name the columns.** `SELECT *` is wasteful, and it isn't allowed together with a join.\n- **Go incremental.** Process only new rows and use Update on a target with a primary key, rather than rebuilding everything nightly.\n\n```sql\n/* Step 1: overwrite Stg_Clicks_30d */\nSELECT SubscriberKey, MAX(EventDate) AS LastClick\nFROM _Click\nWHERE EventDate >= DATEADD(day, -30, GETDATE())\nGROUP BY SubscriberKey\n\n/* Step 2: separate query activity */\nSELECT m.SubscriberKey, m.EmailAddress, c.LastClick\nFROM Customer_Master m\nINNER JOIN Stg_Clicks_30d c ON c.SubscriberKey = m.SubscriberKey\n```\n\nI'd also set retention on log-type data extensions. If it still runs over 10 minutes every time, Engagement is probably the wrong place for that work, and I'd do it in the data warehouse or Data 360.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000388879&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mc_as_optimize_the_query_activity.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_as_sql_reference.htm&amp=&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-18",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "expert",
+    "role": "administrator",
+    "question": "Journey Builder shows the email activity as successful, but some customers say they got nothing. How do you troubleshoot?",
+    "answer": "\"Successful\" in the journey only means the contact was handed to the underlying triggered send. It doesn't prove the email went out. I'd take one real contact key and follow it through.\n\n1. **Did they enter?** Check the journey's History tab for that contact key. If they never met the entry criteria, it's a data or filter problem.\n2. **Did they take the email path?** Use the journey health view to see which way they went at each split, and whether it was a different run from the one you're thinking of.\n3. **Was it sent?** Run a tracking extract with **Not Sent** included and read the reason. Typical ones are List Detective exclusion, domain exclusion or an exclusion script.\n4. **Is the send running?** Check that the triggered send is active, and look for queued emails. Anything queued for more than 72 hours goes to error when it restarts.\n5. **What's the subscriber's status?** Unsubscribed and Held people don't get commercial mail.\n6. **Did it bounce?** Query `_Bounce` for the key and read the reason.\n7. **Was it delivered but not seen?** Then it's spam placement or the company's mail filter.\n\nIf many people are missing, I'd group the Not Sent reasons and count them before looking at individuals. One bad exclusion script or a missing required field often explains the lot.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000393333&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000389503&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000389518&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-19",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "expert",
+    "role": "consultant",
+    "question": "A retailer is moving to Engagement with a new dedicated IP and 3 million subscribers. How do you plan the warm-up, and what if inbox placement drops?",
+    "answer": "A new IP has no reputation, so mailbox providers limit what they accept. Warming means building volume slowly to earn at least about 30 days of good history.\n\n**Plan**\n\n1. Authenticate the domain (SAP or Private Domain) and test before the first send.\n2. Clean the list: remove hard bounces, old unsubscribes and long-inactive people, and load the suppression list from the old platform.\n3. Start with the most engaged, such as people who signed up or clicked in the last 30 days.\n4. Grow steadily. Salesforce's peak-season guidance is to no more than double daily volume week over week.\n5. Watch bounces, blocks and complaints per mailbox provider. If one starts deferring, hold volume there.\n6. Keep the old platform for the remainder until the ramp is complete.\n\nI'd avoid going live in November or December, which is the worst time for a new IP. I'd also check that volume is enough to keep the IP warm, at roughly 100,000 or more a month. Otherwise a shared IP is better.\n\n**If placement drops**\n\n- Find out what changed: volume spike, new list source, DNS change or new template.\n- Read the headers to confirm SPF, DKIM and DMARC still pass and align.\n- Cut back to engaged people and pause the risky segments.\n- Get complaints under 0.1%, then ramp up again.\n\nBuying a new IP isn't the fix. The same list and habits will damage that one too.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/email-deliverability-essentials/set-up-for-successful-deliverability",
+      "https://help.salesforce.com/s/articleView?id=002376589&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=mktg.mc_es_ip_address_warming.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-20",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design the Engagement account structure for a group with four brands that share some customers.",
+    "answer": "I'd use a parent business unit for shared data and governance, and one child per brand. I wouldn't split by team or campaign, because folders and roles cover that with less overhead.\n\n- **Identity:** one subscriber key per person across the group, normally the CRM ID. All subscribers sit in the parent account, so a different key per brand creates duplicates.\n- **Data:** load master data once in the parent, then query brand-specific sets into shared data extensions with permissions per child. Don't import the same file four times.\n- **Visibility:** subscriber filters control which subscribers each child can reach.\n- **Unsubscribes:** the big business decision. Either an unsubscribe applies to all brands or only to that brand. I'd get legal to agree it in writing. Marketing Cloud Connect doesn't support business-unit-level unsubscribes, so check this early if CRM sends are in scope.\n- **Sending domains:** an authenticated domain for each brand, so customers recognise the sender.\n- **Integration:** a server-to-server package enabled only for the business units it needs. The token request takes `account_id`, the MID of the target business unit.\n- **Frequency:** a shared contact log in the parent, so a customer of three brands doesn't get three emails in one morning.\n\nIf the group may adopt Marketing Cloud Next, I'd note that its business units have no parent-child hierarchy, map one to one with a Data 360 data space, and can't share content with each other. This structure won't lift and shift.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=mc_es_enterprise_2_0_and_business_units.htm&language=en_US&type=5",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/access-token-s2s.html",
+      "https://help.salesforce.com/s/articleView?language=en_US&id=mktg.mke_business_units_differences.htm&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-21",
+    "cloud": "marketing-cloud",
+    "topic": "Platform, Connect & Account Engagement",
+    "level": "expert",
+    "role": "developer",
+    "question": "Your web shop must send order confirmations through Engagement within seconds, with no duplicates. How do you design it?",
+    "answer": "I'd use the **Transactional Messaging API**. It queues each message and delivers it as fast as it can. I'd keep journeys for follow-ups such as a review request.\n\n1. Create an installed package with a server-to-server API integration and only the scopes needed.\n2. Get a token from `/v2/token` and **cache it**. Tokens last about 20 minutes, so use `expires_in` and don't request one per order.\n3. Create a send definition with a transactional classification.\n4. When the order commits, put it on a queue. A worker calls the API, so a slow response never blocks checkout.\n\n```json\nPOST /messaging/v1/email/messages/order-1042-confirmation\n\n{\n  \"definitionKey\": \"order_confirmation\",\n  \"recipient\": {\n    \"contactKey\": \"CUST-8841\",\n    \"to\": \"asha@example.com\",\n    \"attributes\": { \"OrderNumber\": \"1042\", \"Total\": \"59.90\" }\n  }\n}\n```\n\n**No duplicates:** the last part of the URL is the message key, which I build from the order number. If the same key is reused inside the uniqueness window, the API rejects it. After a timeout, check the status of that key and retry with the **same** key. A new key could send twice.\n\n**Knowing it worked:** a success response only means the request was accepted. I'd subscribe to Event Notification Service events for sent, not sent and bounced, and match them on the message key.\n\n**Errors:** back off and retry on 429 and 503, and alert on the rest. Store payloads in our own system for replay.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/transactional-messaging-best-practices.html",
+      "https://help.salesforce.com/s/articleView?id=001035940&language=en_US&type=1",
+      "https://developer.salesforce.com/docs/marketing/marketing-cloud/guide/access-token-s2s.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-22",
+    "cloud": "marketing-cloud",
+    "topic": "Journeys & Content",
+    "level": "trick",
+    "role": "developer",
+    "question": "A contact enters a journey from a data extension. The next day you update their row. A decision split on day three checks that field. Which value does it use?",
+    "answer": "It depends on whether the split uses **journey data** or **contact data**.\n\n- **Journey data** is a snapshot taken at entry. The split sees the old value, even though the row has been updated.\n- **Contact data** is read live through the relationship in Contact Builder. The split sees the new value.\n\nThe usual wrong answer is \"the latest value, because the data extension was updated\".\n\nExample: the journey starts when a cart is abandoned, and the split asks \"has this person purchased?\" With journey data the answer is always no, so buyers keep getting reminders. That check needs contact data. But \"which product was in the cart?\" should be journey data, because you want the value from that moment.\n\nTwo follow-ups:\n\n- Don't use contact data everywhere. It costs more processing, so Salesforce advises limiting it in time-sensitive journeys.\n- If the contact has several related rows, such as many orders, the split says yes if **any** row matches. Compare the order ID in contact data with the order ID in journey data to check the right one.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000382101&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000320344&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-23",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "trick",
+    "role": "administrator",
+    "question": "A customer's email address is changed in your sendable data extension. Will the next send go to the new address?",
+    "answer": "Not necessarily. For an existing subscriber, a normal send to a data extension uses the address stored in **All Subscribers** for that subscriber key. The address in the data extension is ignored and doesn't update the record.\n\n| Send type | Address used for an existing subscriber |\n|---|---|\n| Standard send to a data extension | All Subscribers |\n| Salesforce data extension (Marketing Cloud Connect) | The data extension's address, and All Subscribers is updated |\n| Journey Builder, email attribute from Entry Source | The entry data's address, and All Subscribers is updated at send time |\n| Journey Builder, email attribute from Contacts | The address stored for the contact, normally All Subscribers |\n\nFor a **new** subscriber, the data extension's address is used and creates the All Subscribers record. That's why it seems to work in testing with new test records, then fails in production.\n\nChanging the email in Sales Cloud has the same trap. It doesn't update All Subscribers by itself.\n\nThe fix is a scheduled import into All Subscribers with subscriber key, email address and status. Take care with the status column, because loading everyone as Active could resubscribe people who opted out.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000388210&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000381774&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000392615&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-24",
+    "cloud": "marketing-cloud",
+    "topic": "Engagement Data & Automation",
+    "level": "trick",
+    "role": "administrator",
+    "question": "We deleted 200,000 old leads in Salesforce, but the Engagement contact count didn't go down. Why?",
+    "answer": "Because deleting a record in CRM only removes the row from the **synchronized data extension**. The contact record in Engagement stays, and it still counts. Clearing rows from an ordinary data extension doesn't delete contacts either.\n\nTo actually remove them:\n\n1. Delete them in Salesforce first, or filter them out of the sync. Otherwise the next sync can create them again.\n2. Load the contact keys into a sendable data extension.\n3. In Contact Builder, delete contacts using that data extension. It has to be enabled first at the parent account level. You can also use the REST API.\n4. Wait for the suppression period, which is two days by default and configurable. After that, deletion is final.\n\nBefore deleting, I'd check three things:\n\n- Export any tracking you need at contact level.\n- Keep a record of opt-outs, so nobody is re-imported later and emailed.\n- Remember that a converted lead has a second contact, because the Contact ID is a different key.\n\nLonger term, it's better to stop the growth. Sync only records with an email address or consent, not the whole Lead table.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000393417&type=1",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_cab_contact_definition_and_count_determination.htm&amp=&type=5",
+      "https://trailhead.salesforce.com/content/learn/modules/contact-deletion-in-marketing-cloud/delete-contacts-in-contact-builder"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "marketing-25",
+    "cloud": "marketing-cloud",
+    "topic": "Deliverability & Consent",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Your journey sends a discount to everyone who opened the last email, because opens show interest. What is wrong with that?",
+    "answer": "An open no longer proves a person read the email. Tracking relies on a small image being loaded, and **Apple Mail Privacy Protection** loads that image through a proxy even if the user never opens the message. Security scanners and image caching add more noise.\n\nSo an open-based split lets in people who weren't interested, and open rates look better than they are. It also affects anything built on opens: \"opened in 90 days\" segments, resend to non-openers, and choosing a winner by open rate.\n\nWhat I'd do instead:\n\n- Split on **clicks**, and choose the specific links. If you select all links, an unsubscribe click can count as engagement.\n- Use outcomes where you can, such as purchase, login or form submission.\n- Judge Path Optimizer and A/B tests on clicks or conversions.\n- For list cleaning, combine clicks, purchases and site visits before calling someone active.\n\nI wouldn't throw opens away. They're still useful as a trend, for example a sudden drop at one mailbox provider can point to a deliverability problem. Just don't trigger a discount from one.",
+    "origin": "ai",
+    "refs": [
+      "https://trailhead.salesforce.com/content/learn/modules/marketing-and-consumer-privacy/update-your-privacy-strategy",
+      "https://help.salesforce.com/s/articleView?id=sf.mc_jb_marketing_cloud_email_privacy.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  }
+]

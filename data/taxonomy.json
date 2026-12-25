@@ -1,0 +1,31 @@
+{
+  "clouds": [
+    { "id": "platform-core", "name": "Platform / Core", "blurb": "Apex, LWC, Flows, security, integration", "color": "#0176d3" },
+    { "id": "sales-cloud", "name": "Sales Cloud", "blurb": "Leads, opportunities, territories", "color": "#0b8f8c" },
+    { "id": "service-cloud", "name": "Service Cloud", "blurb": "Cases, entitlements, Field Service", "color": "#b5357c" },
+    { "id": "experience-cloud", "name": "Experience Cloud", "blurb": "Sites, portals, external sharing", "color": "#7456d8" },
+    { "id": "marketing-cloud", "name": "Marketing Cloud", "blurb": "Journeys, email, Account Engagement", "color": "#c8590a" },
+    { "id": "data-cloud", "name": "Data Cloud", "blurb": "Now Data 360: ingestion, identity, segments", "color": "#3b6be0" },
+    { "id": "cpq-revenue-cloud", "name": "CPQ / Revenue Cloud", "blurb": "Quotes, pricing, bundles", "color": "#2e7d3b" },
+    { "id": "consumer-goods-cloud", "name": "CG Cloud", "blurb": "Retail execution, trade promotion", "color": "#a3426b" },
+    { "id": "leadership-projects", "name": "Leadership & My Projects", "blurb": "Project and leadership stories", "color": "#5b6b7f" }
+  ],
+  "collections": [
+    { "id": "packaging", "name": "Packaging & ISV", "from": "platform-core", "topics": ["Managed Package & ISV", "Packaging Deep-Dive"], "color": "#0f7f9c" },
+    { "id": "devops", "name": "CI/CD & DevOps", "from": "platform-core", "topics": ["CI/CD & DevOps"], "color": "#8a5a00" },
+    { "id": "releases", "name": "Recent Releases", "from": "platform-core", "topics": ["Recent Salesforce Releases"], "color": "#b03a2e" }
+  ],
+  "levels": [
+    { "id": "basic", "name": "Basic", "experience": "0–2 yrs" },
+    { "id": "intermediate", "name": "Intermediate", "experience": "2–5 yrs" },
+    { "id": "expert", "name": "Expert", "experience": "5+ yrs" },
+    { "id": "trick", "name": "Hard / Trick", "experience": "5+ yrs" }
+  ],
+  "roles": [
+    { "id": "administrator", "name": "Administrator" },
+    { "id": "developer", "name": "Platform Developer" },
+    { "id": "architect", "name": "Technical Architect" },
+    { "id": "consultant", "name": "Business Analyst / Consultant" },
+    { "id": "qa", "name": "QA / Tester" }
+  ]
+}

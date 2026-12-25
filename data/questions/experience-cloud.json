@@ -1,0 +1,683 @@
+[
+  {
+    "id": "experience-01",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is Experience Cloud and what kinds of sites can you build?",
+    "answer": "Experience Cloud (formerly Community Cloud) lets you build externally facing sites on the platform: customer portals (case status, knowledge, orders), partner portals (deal registration, lead distribution), employee sites, and public marketing or help sites. Sites use Salesforce data with external users on Community licences. For example, in a construction app, client PMs and subcontractors can use a portal for project status, drawings and job assignments.",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-02",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "developer",
+    "question": "LWR vs Aura sites: what's the difference and which do you choose?",
+    "answer": "|  | Aura sites (Customer Service, Partner Central) | LWR sites (Build Your Own LWR, Microsites) |\n| --- | --- | --- |\n| Rendering | Aura framework, heavier | Lightning Web Runtime, fast and static-friendly |\n| Components | Many out-of-the-box (Case list, Knowledge, Chatter) | Fewer standard components; you build LWCs |\n| Aura components allowed | Yes | No, LWC only |\n| Theming | Theme layouts | Theme panel and --dxp CSS styling hooks (no branding sets) |\n| Best for | Feature-rich portals with standard components | Custom, performant, brand-controlled sites |\n\nRule: pick LWR for new custom experiences where you'll write most components anyway; pick Aura when you need the standard case/knowledge/Chatter components fast.",
+    "origin": "doc",
+    "correction": {
+      "reason": "LWR sites do not have branding sets. They are branded through the Theme panel and --dxp styling hooks.",
+      "sources": [
+        "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-limitations.html",
+        "https://developer.salesforce.com/docs/get_document_content/exp_cloud_lwr/template_limitations.htm/en-us/262.0"
+      ],
+      "original": "|  | Aura sites (Customer Service, Partner Central) | LWR sites (Build Your Own LWR, Microsites) |\n| --- | --- | --- |\n| Rendering | Aura framework, heavier | Lightning Web Runtime, fast and static-friendly |\n| Components | Many out-of-the-box (Case list, Knowledge, Chatter) | Fewer standard components; you build LWCs |\n| Aura components allowed | Yes | No, LWC only |\n| Theming | Theme layouts | Branding sets and CSS variables |\n| Best for | Feature-rich portals with standard components | Custom, performant, brand-controlled sites |\n\nRule: pick LWR for new custom experiences where you'll write most components anyway; pick Aura when you need the standard case/knowledge/Chatter components fast."
+    }
+  },
+  {
+    "id": "experience-03",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "architect",
+    "question": "What licence types exist and how do they affect access?",
+    "answer": "| Licence | Roles | Sharing | Typical user |\n| --- | --- | --- | --- |\n| Customer Community | None | Sharing sets, share groups only | High-volume customers |\n| Customer Community Plus | Up to 3 portal roles | Sharing rules, role hierarchy, sharing sets, reports | Customers needing richer access |\n| Partner Community | Up to 3 portal roles | Full sharing (also sharing sets) plus Leads, Opportunities, Campaigns | Resellers, subcontractors |\n| External Apps | None | Sharing sets | Custom objects only, low cost |\n\nLicensing decides what sharing tools work, so choose it with the access design, not after.",
+    "origin": "doc",
+    "unconfirmed": "We could not confirm the External Apps row.",
+    "correction": {
+      "reason": "Sharing sets are not limited to Customer Community and External Apps. The current API reference also lists Customer Community Plus and Partner Community, alongside their role-based sharing.",
+      "sources": [
+        "https://developer.salesforce.com/docs/platform/api-metadata/references/meta-types/metadata-sharingset.html"
+      ],
+      "original": "| Licence | Roles | Sharing | Typical user |\n| --- | --- | --- | --- |\n| Customer Community | None | Sharing sets, share groups only | High-volume customers |\n| Customer Community Plus | Up to 3 portal roles | Sharing rules, role hierarchy, reports | Customers needing richer access |\n| Partner Community | Up to 3 portal roles | Full sharing plus Leads, Opportunities, Campaigns | Resellers, subcontractors |\n| External Apps | None | Sharing sets | Custom objects only, low cost |\n\nLicensing decides what sharing tools work, so choose it with the access design, not after."
+    }
+  },
+  {
+    "id": "experience-04",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "How do external users get created?",
+    "answer": "Every external user needs a Contact under an Account (the portal account), then a User created from the Contact (Enable Customer User / Partner User). Options: admin creates them, self-registration on the site (creates Contact and User via a configurable Apex handler), or SSO / social login with just-in-time provisioning. In Apex: Site.createExternalUser or inserting a User with ContactId and the community profile.\n\nExample (registration handler for social login or SSO; self-registration pages use Auth.ConfigurableSelfRegHandler instead):\n\n```apex\nglobal class PortalRegistrationHandler implements Auth.RegistrationHandler {\n    global User createUser(Id portalId, Auth.UserData data) {\n        Account portalAcc = [SELECT Id FROM Account WHERE Name = 'Portal Self-Registered' LIMIT 1];\n        Contact c = new Contact(FirstName = data.firstName, LastName = data.lastName, Email = data.email, AccountId = portalAcc.Id);\n        insert c;\n        User u = new User(ContactId = c.Id, Username = data.email, Email = data.email,\n            LastName = data.lastName, Alias = data.lastName.left(5), ProfileId = communityProfileId,\n            TimeZoneSidKey = 'America/Chicago', LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US');\n        return u;\n    }\n    global void updateUser(Id userId, Id portalId, Auth.UserData data) {}\n}\n```",
+    "origin": "doc",
+    "correction": {
+      "reason": "The sample implements Auth.RegistrationHandler, which is for auth provider (social or SSO) logins. Site self-registration uses Auth.ConfigurableSelfRegHandler.",
+      "sources": [
+        "https://developer.salesforce.com/docs/get_document_content/apexref/apex_auth_plugin.htm/en-us/264.0",
+        "https://developer.salesforce.com/docs/get_document_content/apexref/apex_interface_Auth_ConfigurableSelfRegHandler.htm/en-us/264.0"
+      ],
+      "original": "Every external user needs a Contact under an Account (the portal account), then a User created from the Contact (Enable Customer User / Partner User). Options: admin creates them, self-registration on the site (creates Contact and User via a configurable Apex handler), or SSO / social login with just-in-time provisioning. In Apex: Site.createExternalUser or inserting a User with ContactId and the community profile.\n\nExample (self-registration handler snippet):\n\n```apex\nglobal class PortalRegistrationHandler implements Auth.RegistrationHandler {\n    global User createUser(Id portalId, Auth.UserData data) {\n        Account portalAcc = [SELECT Id FROM Account WHERE Name = 'Portal Self-Registered' LIMIT 1];\n        Contact c = new Contact(FirstName = data.firstName, LastName = data.lastName, Email = data.email, AccountId = portalAcc.Id);\n        insert c;\n        User u = new User(ContactId = c.Id, Username = data.email, Email = data.email,\n            LastName = data.lastName, Alias = data.lastName.left(5), ProfileId = communityProfileId,\n            TimeZoneSidKey = 'America/Chicago', LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US');\n        return u;\n    }\n    global void updateUser(Id userId, Id portalId, Auth.UserData data) {}\n}\n```"
+    }
+  },
+  {
+    "id": "experience-05",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you secure guest user access?",
+    "answer": "Since the Winter '21 changes, the guest user has no access to records by default: guest OWD is Private, sharing is only via guest user sharing rules (criteria-based, read only), guest can't own records (the records they create go to the site's default owner, an active internal user), and object/field access is through the guest user profile. Checklist:\n\n- Give the guest profile only the objects and fields the public pages need.\n- Use guest user sharing rules narrowly (e.g. Knowledge articles with Public__c = true).\n- For forms, insert via an @AuraEnabled method in a with sharing class, validating every input and using Security.stripInaccessible. Only use without sharing for a small helper that has to update the record the guest just created.\n- Enable 'Secure guest user record access' and 'Let guest users see other members' off.\n- Add reCAPTCHA to public forms.\n- Review with the Guest User Sharing Rule Access Report in Setup.",
+    "origin": "doc",
+    "correction": {
+      "reason": "Records created by guests go to a default owner (an active internal user), not Automated Process. Salesforce says guest-accessible @AuraEnabled classes should be with sharing, and the review tool is the Guest User Sharing Rule Access Report, not a scanner in Health Check.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+      ],
+      "original": "Since the Winter '21 changes, the guest user has no access to records by default: guest OWD is Private, sharing is only via guest user sharing rules (criteria-based, read only), guest can't own records (Automated Process owns records they create), and object/field access is through the guest user profile. Checklist:\n\n- Give the guest profile only the objects and fields the public pages need.\n- Use guest user sharing rules narrowly (e.g. Knowledge articles with Public__c = true).\n- For forms, insert via an Apex class marked without sharing behind an @AuraEnabled method, validating every input and using Security.stripInaccessible.\n- Enable 'Secure guest user record access' and 'Let guest users see other members' off.\n- Add reCAPTCHA to public forms.\n- Review with the Guest User Security scanner in Setup → Security Health Check."
+    }
+  },
+  {
+    "id": "experience-06",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "How do you build a custom LWC for an LWR site and expose it in Experience Builder?",
+    "answer": "In the component's meta XML set isExposed true and target lightningCommunity__Page and lightningCommunity__Default, with targetConfigs for builder properties. Use Experience Cloud specific modules: @salesforce/community/Id, basePath, and lightning/navigation with standard__webPage or comm__namedPage. Styling uses the site's CSS variables (--dxp-g-brand) so theming carries through.\n\nExample (meta XML):\n\n```xml\n<LightningComponentBundle xmlns=\"http://soap.sforce.com/2006/04/metadata\">\n    <apiVersion>62.0</apiVersion>\n    <isExposed>true</isExposed>\n    <targets>\n        <target>lightningCommunity__Page</target>\n        <target>lightningCommunity__Default</target>\n    </targets>\n    <targetConfigs>\n        <targetConfig targets=\"lightningCommunity__Default\">\n            <property name=\"projectId\" type=\"String\" label=\"Project Id\" default=\"{!recordId}\"/>\n        </targetConfig>\n    </targetConfigs>\n</LightningComponentBundle>\n```",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-07",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How does authentication work: login, SSO and social sign-on?",
+    "answer": "Login page: standard, custom LWC/Aura, or Visualforce. Username/password with the site's password policies; SSO via SAML (customer's IdP) or OpenID Connect; social sign-on via Auth Providers (Google, Microsoft, Facebook) with a registration handler for JIT user creation. Login flows can add MFA steps or terms acceptance. Login discovery lets one login page route users to the right method by email domain.\n\nSetup steps (Google social login):\n\n- Setup → Auth Providers → New → Google, paste client Id/secret from Google Cloud Console.\n- Registration handler class (Q4 example) and execute-as user.\n- Experience Workspaces → Administration → Login & Registration → tick Google under external login options.\n- Add the Google callback URL to the Google Cloud project.",
+    "origin": "doc",
+    "correction": {
+      "reason": "External login options are set on the Login & Registration page of the Administration workspace, not in Experience Builder settings.",
+      "sources": [
+        "https://developer.salesforce.com/docs/get_document_content/apexref/apex_interface_Auth_ConfigurableSelfRegHandler.htm/en-us/264.0"
+      ],
+      "original": "Login page: standard, custom LWC/Aura, or Visualforce. Username/password with the site's password policies; SSO via SAML (customer's IdP) or OpenID Connect; social sign-on via Auth Providers (Google, Microsoft, Facebook) with a registration handler for JIT user creation. Login flows can add MFA steps or terms acceptance. Login discovery lets one login page route users to the right method by email domain.\n\nSetup steps (Google social login):\n\n- Setup → Auth Providers → New → Google, paste client Id/secret from Google Cloud Console.\n- Registration handler class (Q4 example) and execute-as user.\n- Experience Builder → Settings → Login & Registration → tick Google under external login options.\n- Add the Google callback URL to the Google Cloud project."
+    }
+  },
+  {
+    "id": "experience-08",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you handle sharing for external users on custom objects?",
+    "answer": "Set external OWD (a separate column in Sharing Settings) to Private for the object. Then: for Customer Community users, sharing sets keyed on User.Contact.Account = Object.Account__c; for Plus/Partner users, criteria sharing rules to the portal role, or Apex managed sharing driven by a junction ([Security & Sharing, question 7](q:security-07)). Add the external users to a public group if a sharing rule targets them. Test by logging in as the portal user (Manage External User → Log in to Experience as User).",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-09",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design a subcontractor portal for a construction company: they upload insurance docs, see assigned jobs, submit invoices, and never see other subcontractors or margins.",
+    "answer": "- Site: LWR Build Your Own for performance and custom components; branding from the client's colours.\n- Licence: Customer Community Plus so we get portal roles and sharing rules; one portal account per subcontractor company with a Subcontractor Admin role.\n- Sharing: external OWD Private on Job__c, Invoice__c, Document__c. Apex managed sharing on Job__c from Job_Assignment__c; sharing set alternative not used because we need cross-account rules.\n- Field security: Subcontractor permission set with no access to Cost__c, Margin__c; layouts don't help, FLS does.\n- Documents: LWC upload to S3 via pre-signed URL from Apex; Document__c record owned by the portal user, shared to the project's internal team by criteria rule.\n- Invoices: screen flow launched from a job, creates Invoice__c in Draft; a validation rule blocks submission without an attached document.\n- Audit: Login history and Event Monitoring for document downloads.\n- Guest access: none; login required for every page.",
+    "origin": "doc",
+    "scenario": true
+  },
+  {
+    "id": "experience-10",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you optimise performance for an LWR site with 50,000 users?",
+    "answer": "- Use the CDN (Experience Cloud has Salesforce CDN enabled for custom domains) and enable page caching for public pages.\n- Keep components small; lazy-load heavy ones; avoid Apex calls on page load where LDS or cached @wire works.\n- On LWR, make the first render static and fetch data after connectedCallback (Progressive Rendering is an Aura-site feature and doesn't apply).\n- Custom domain with HTTPS and HTTP/2.\n- Monitor with browser Lighthouse and DevTools; the Community Page Optimizer doesn't support LWR sites and the Salesforce Optimizer app has been retired.\n- For high-volume login, ensure the login page has no Apex calls before authentication.",
+    "origin": "doc",
+    "correction": {
+      "reason": "The Salesforce Optimizer app has been retired (Winter '26 on Hyperforce, Summer '26 elsewhere), and the separate Community Page Optimizer does not support LWR sites.",
+      "sources": [
+        "https://help.salesforce.com/s/articleView?id=004980242&amp=&language=en_US&amp=&type=1",
+        "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-limitations.html"
+      ],
+      "original": "- Use the CDN (Experience Cloud has Salesforce CDN enabled for custom domains) and enable page caching for public pages.\n- Keep components small; lazy-load heavy ones; avoid Apex calls on page load where LDS or cached @wire works.\n- On LWR, make the first render static and fetch data after connectedCallback (Progressive Rendering is an Aura-site feature and doesn't apply).\n- Custom domain with HTTPS and HTTP/2.\n- Monitor with Experience Cloud page performance in Salesforce Optimizer and browser Lighthouse.\n- For high-volume login, ensure the login page has no Apex calls before authentication."
+    }
+  },
+  {
+    "id": "experience-11",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "developer",
+    "question": "How do you deploy an Experience Cloud site between orgs?",
+    "answer": "Metadata types: Network, CustomSite, ExperienceBundle for Aura and older LWR sites, or DigitalExperienceBundle and DigitalExperienceConfig for enhanced LWR sites (the default for new LWR sites), plus the components, profiles, permission sets, sharing sets and Auth Providers it depends on. Use sf project retrieve with a manifest listing the bundle type that matches the site. Gotchas: the deployment can create the site in the target, and creating it there first can break the deploy if one site is enhanced LWR and the other isn't; when updating, the URL path prefix in the metadata has to match the target site, guest profile changes deploy with Profile metadata, and Experience Builder settings like login page assignment sit in Network metadata. Publishing is a separate step after deploy (sf community publish).",
+    "origin": "doc",
+    "correction": {
+      "reason": "Enhanced LWR sites, the default for new LWR sites, use DigitalExperienceBundle and DigitalExperienceConfig rather than ExperienceBundle. A deployment can create the site in the target org, and the URL path prefix is part of the metadata.",
+      "sources": [
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_dev.pdf",
+        "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/api_meta.pdf",
+        "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-migrate-enhanced.html"
+      ],
+      "original": "Metadata types: Network, CustomSite, ExperienceBundle (LWR and Aura site content as JSON), plus the components, profiles, permission sets, sharing sets and Auth Providers it depends on. Use sf project retrieve with a manifest listing ExperienceBundle:SiteName. Gotchas: the site must exist in the target (create it with the same name before deploying), the network's URL path prefix and domain aren't deployable, guest profile changes deploy with Profile metadata, and Experience Builder settings like login page assignment sit in Network metadata. Publishing is a separate step after deploy (sf community publish)."
+    }
+  },
+  {
+    "id": "experience-12",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "consultant",
+    "question": "What is a Microsite and when would you use it?",
+    "answer": "Microsites are lightweight LWR sites for a single purpose: an event landing page, a webinar registration, a form. They share the LWR runtime and can use Data Cloud or Marketing Cloud connectors for lead capture. Use them when you'd otherwise build a one-page site in an external CMS but want Salesforce forms and tracking without a full portal.",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-13",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Can a Customer Community (non-Plus) user own an Account or be in a role hierarchy?",
+    "answer": "No. Customer Community users have no role, can't own accounts, and can't be assigned records via sharing rules; only sharing sets and share groups apply. If the design needs any of that, it's a Plus or Partner licence.",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-14",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "trick",
+    "role": "administrator",
+    "question": "If the guest user profile has Read on Account, can anonymous visitors see account records?",
+    "answer": "Not unless a guest user sharing rule also grants record access. Object permission alone isn't enough since the guest user security changes; record access requires a sharing rule, and even then only Read. This is the one case where 'more restrictive than you'd expect' is the platform default.",
+    "origin": "doc"
+  },
+  {
+    "id": "experience-x-01",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "basic",
+    "role": "administrator",
+    "question": "You enabled a customer contact as an external user yesterday. She says she never got a welcome email, and when she tries to log in the site won't let her in. What do you check?",
+    "answer": "The usual cause is **site membership**. Having a login isn't enough: a user can only log in to a site they're a member of, and membership comes from a profile or permission set added to that site.\n\nI'd check in this order:\n\n1. **User record:** active, not frozen, on an Experience Cloud licence, with the right username.\n2. **Membership:** Digital Experiences > All Sites > Workspaces > Administration > Members. Is her profile, or a permission set she holds, in the selected list? A permission set group can't be used for membership, only profiles and permission sets.\n3. **Site status:** welcome emails only go out when the site is Active and the Send welcome email option is on. In Preview no email is sent, even if the option is ticked.\n4. **The URL she is using:** the site's login page, not login.salesforce.com.\n\nThen I'd open her contact and use **Log in to Experience as User** to confirm the site loads and shows the right data.\n\nA common mistake is cloning a profile for a new customer group and forgetting to add the clone to the site's members.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=platform.networks_customize_members.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=networks_status.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-02",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A home appliance company wants a site where anyone can search help articles without logging in, and registered customers can raise and track cases. They have one admin and no developers. Which template do you suggest?",
+    "answer": "I'd suggest **Customer Service**, which is an Aura template.\n\n| Template | Fit for this client |\n| --- | --- |\n| Customer Service | Articles, questions and cases are prebuilt. Best fit |\n| Help Center | Public articles only. Good for a first phase, but it isn't built for logged-in case tracking |\n| Partner Central | Meant for channel sales: leads, deal registration |\n| Build Your Own (LWR) | Faster and fully brandable, but ships only essential pages and components, so you need LWC developers |\n\nThe deciding point is the team, not the technology. With one admin, prebuilt case and knowledge components matter more than the extra speed of LWR.\n\nSetup: turn on public access for the site, keep article pages public, and set the case pages to **Requires Login** in page properties.\n\nI'd tell the client the trade-off openly: Aura pages are heavier, and moving to LWR later is a rebuild, not a switch. If they were planning a heavily branded site with a developer team, I'd start on LWR instead.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-basics-templates.html",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-limitations.html",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-03",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "basic",
+    "role": "administrator",
+    "question": "What is the difference between a sharing set and a share group?",
+    "answer": "They work in opposite directions.\n\n- **Sharing set:** gives the external user access to records. It matches the user's account or contact to a lookup on the record. Example: a customer sees every case where Case.Account equals the account on their contact.\n- **Share group:** gives other people access to records **owned by** high-volume external users. Example: a customer creates a custom Warranty Claim record, owns it, and the claims team can't see it because the org-wide default is Private. The share group opens it up.\n\nWhy share groups exist: Customer Community users have no role. Nobody sits above them in the role hierarchy, and they can't be used in owner-based sharing rules or public groups, so internal users don't get access the normal way.\n\nSetup:\n\n1. Setup > Digital Experiences > Settings > create the sharing set: profiles, object, access mapping, Read Only or Read/Write.\n2. Open that sharing set, go to **Share Group Settings**, activate it and add the internal users or groups.\n\nTwo things to remember: share groups aren't available for Customer Community Plus or Partner Community users, and deactivating one removes everyone's access that came through it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.networks_sharing_light_users.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.networks_setting_light_users.htm&type=5&language=en_US"
+    ]
+  },
+  {
+    "id": "experience-x-04",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "basic",
+    "role": "administrator",
+    "question": "All 200 internal staff should see every Project record, but clients logging in to the portal should only see their own. Your colleague wants to set the Project org-wide default to Private and write sharing rules for staff. Is there a simpler way?",
+    "answer": "Yes. Org-wide defaults have two columns, internal and external, so I'd set them separately:\n\n- **Default Internal Access:** Public Read Only\n- **Default External Access:** Private\n\nStaff see all projects with no sharing rules, and portal users start with nothing. Then I open up only the client's own projects, for example with a sharing set that maps the user's account to `Project__c.Account__c`.\n\nMaking the object fully Private would also work, but it adds sharing rules and recalculation for a restriction nobody asked for.\n\nRules worth knowing:\n\n- External access can never be more open than internal access.\n- If one side is Controlled by Parent, both must match.\n- Guest users don't use the external column. Their default is always Private and can't be changed.\n\nAfter the change I'd log in as a portal user and check three places: a list view, global search and a direct record URL. In older orgs I'd review the external column on every object, because orgs created before Spring '20 may still have open external defaults.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=security_sharing_owd_external_user_settings.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=platform.security_sharing_owd_about.htm&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.networks_setting_light_users.htm&type=5&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-05",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "consultant",
+    "question": "A solar company has 8,000 homeowners who log in once or twice a year to download a certificate, and 300 installers who are in the portal every day. How would you license them?",
+    "answer": "I'd split them by login pattern.\n\n- **Homeowners: login-based** (for example Customer Community Login). The company buys a pool of logins per month instead of a seat per person. A person uses one login per day, however many times they sign in that day.\n- **Installers: member-based.** One licence per named user with unlimited logins, which suits daily use.\n\nSalesforce allows both types in the same org, so this isn't an either/or decision.\n\nThen I'd pick the licence **type** from what each group does. Homeowners only read their own records, so Customer Community with a sharing set is enough. For installers I'd ask: do they need reports, role-based sharing inside their company, or leads and opportunities? Reports and roles point to Customer Community Plus. Leads, opportunities and campaigns point to Partner Community.\n\nWhat could go wrong: a peak. If every homeowner gets a \"download your tax certificate\" email in the same week, most of the yearly logins land in one month. I'd estimate the peak month, not the average, before the client signs.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=platform.users_license_types_communities.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=platform.users_understanding_license_types.htm&type=5&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-06",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "basic",
+    "role": "administrator",
+    "question": "The team clicked Publish on a new customer site last week. The URL works, but members never received the welcome email and marketing says the SEO setup isn't working. What was missed?",
+    "answer": "The site was **published** but never **activated**. They are two separate actions.\n\n| Action | Where | What it does |\n| --- | --- | --- |\n| Publish | Experience Builder | Makes the URL live, enables login for members, and pushes all changes since the last publish |\n| Activate | Workspaces > Administration > Settings | Changes the site from Preview to Active, sends the welcome emails, and is needed for SEO to be set up properly |\n\nSo I'd check that the site still says Preview, then before clicking Activate I'd confirm:\n\n1. The member list is final, because everyone on it can get an email at once.\n2. The welcome email template, sender name and address are correct.\n3. **Send welcome email** is on, or off if the client wants a silent launch with their own message.\n\nTwo warnings for the client. Once a site has been activated it can't go back to Preview, only to Inactive. And future design changes still need a Publish each time; activation is a one-time step, not a replacement for it.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=community_designer_publish.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=005102406&type=1",
+      "https://help.salesforce.com/s/articleView?id=networks_status.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-07",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A support agent uploads a PDF to a case and tells the customer it's there. The customer can open the case in the portal but can't see the file. Why?",
+    "answer": "Access to the record and access to the file are checked separately. The customer needs both: access to the case, and a file share on that case which allows external users.\n\nWhen an internal user uploads a file to a record, that share is normally internal only, so the customer sees the case but not the PDF.\n\n**Fix for one file:** open the file, go to its sharing details and turn on **Customer Access**. The agent needs to be the owner or a collaborator on the file to change it.\n\n**In the data:** this is the `Visibility` field on `ContentDocumentLink`. `InternalUsers` hides it from portal users, `AllUsers` shows it to anyone with access to the record.\n\nIf agents do this many times a day, I'd automate it, but not for every file. A trigger on ContentDocumentLink that sets `AllUsers` everywhere will one day expose an internal note or a cost sheet. I'd limit it to a clear signal, such as an \"Upload for customer\" quick action.\n\nI'd also check the page itself: the Files or Attachments related list has to be on the layout the customer sees.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=networks_files_on_records_visible_to_customers.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=005101347&language=en_US&type=1",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-08",
+    "cloud": "experience-cloud",
+    "topic": "LWR, Aura & Branding",
+    "level": "basic",
+    "role": "administrator",
+    "question": "A distributor portal must show one home page banner to Gold partners and a different one to Silver partners. How do you do it without building two sites?",
+    "answer": "Use personalisation. The method depends on the site type.\n\n**Aura site: audiences**\n\n1. Create an audience, for example \"Gold partners\", with criteria such as a CRM field on the user, a profile or a location.\n2. Put both banners on the home page.\n3. Assign each audience to its banner component.\n\nIf most of the page is different, use a **page variation** per audience instead. For one or two components, keep a single page, because every variation has to be maintained separately.\n\n**Enhanced LWR site: expression-based visibility**\n\nSelect the component, open the Visibility tab and add a rule based on the User object. You can also make variations of one component and set their priority. Not every field is supported, so I'd keep the tier in a simple field on the User and test it early.\n\nAlways plan a default banner for users who match nothing.\n\nThe point I'd add in an interview: this controls what is **displayed**, not what is **secured**. If Silver partners must not see Gold prices, that needs sharing and field-level security, because hiding a component doesn't restrict the data.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=community_builder_page_visibilty_overview.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.exp_cloud_expression_based_visibility.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=experience.networks_audience_use_considerations.htm&type=5&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-09",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "An accountant uses your client portal on behalf of five different companies. She can only see the cases of the company on her contact record. All portal users have Customer Community licences. How do you fix it?",
+    "answer": "I'd use **Contacts to Multiple Accounts** with a sharing set.\n\nThe current sharing set probably maps `Contact.Account` to `Case.Account`, so only her primary account matches.\n\n1. Turn on Contacts to Multiple Accounts in Account Settings, if it isn't already on.\n2. Relate her contact to the other four companies and make sure each relationship is **active**.\n3. Change the case mapping in the sharing set: user side `Contact.RelatedAccount`, target side `Account`.\n4. If she also needs to open the company records, add Account as its own object in the sharing set. Access to a case doesn't give access to its parent account.\n\nNo licence change is needed and there is no code.\n\nDesign points to raise:\n\n- A profile can be in only one sharing set, and a sharing set has one mapping per object. So this changes the rule for **everyone** on that profile. I'd check who else has indirect relationships before going live, or give accountants their own profile.\n- It's all or nothing per account. If she should see only tax cases, a sharing set can't filter by case type. That needs Customer Community Plus with sharing rules or Apex sharing.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.networks_setting_light_users.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=shared_contacts_considerations.htm&language=en_US&type=0",
+      "https://developer.salesforce.com/docs/platform/api-metadata/references/meta-types/metadata-sharingset.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-10",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "A custom LWC works for you as admin in Experience Builder preview. For a logged-in customer it shows an error, and the Apex debug log for that user shows your method never ran. What's wrong and how do you fix it properly?",
+    "answer": "If the method never ran, my first suspect is **Apex class access**. Admins can run any class, but an external user needs the class enabled on their profile or a permission set before they can call its `@AuraEnabled` methods.\n\nFix:\n\n1. Create a permission set for that portal group, for example \"Customer Portal: Orders\".\n2. Add the Apex class, plus only the object and field access the component needs.\n3. Assign it to the users and retest as the customer.\n\nI wouldn't add every class to the portal profile just to stop the errors. Anyone with access to a class can call its exposed methods directly, with any parameters they like, not only the ones the component sends.\n\nSo I'd review the class at the same time:\n\n```apex\npublic with sharing class OrderController {\n    @AuraEnabled(cacheable=true)\n    public static List<Order> getOrders() {\n        return [SELECT Id, OrderNumber, Status FROM Order WITH USER_MODE LIMIT 50];\n    }\n}\n```\n\nIt takes no account Id from the browser, sharing decides the rows, and user mode enforces object and field permissions. If the method now runs but returns nothing, the problem has moved to sharing, which is a separate check.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-security-guest-users-apex-access.html",
+      "https://help.salesforce.com/s/articleView?id=000274259&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-11",
+    "cloud": "experience-cloud",
+    "topic": "LWR, Aura & Branding",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "You deploy a bug fix for an LWC to production. In Lightning Experience and in Experience Builder preview it's fixed, but customers on the live LWR site still get the old behaviour. What happened?",
+    "answer": "The site needs to be **published** again. LWR sites freeze components when the site is published and serve that static version at runtime. A deployment changes the component in the org, but not the copy the live site uses. Preview serves components dynamically, which is why it looked fixed.\n\nThis is different from Aura sites, where an updated component goes live straight away.\n\nYou need to republish an LWR site when you change:\n\n- a Lightning web component used in the site\n- a custom label\n- a managed package that has components in the site\n- an Apex method signature that a component calls\n\nStatic resources and permission assignments are read live, so they don't need it.\n\nPractical steps: publish now, then add it to the release pipeline so nobody forgets.\n\n```text\nsf project deploy start --manifest package.xml --target-org prod\nsf community publish --name \"Customer Portal\" --target-org prod\n```\n\nI'd schedule the publish for a quiet period. And I'd be careful with Apex changes: if the method signature changes and the site isn't republished right after, the frozen component calls something that no longer exists and the page breaks for customers.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-differences-publish.html",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/get-started-comp-module.html",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/get-started-publish.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-12",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "intermediate",
+    "role": "developer",
+    "question": "A medical supplies company turned on self-registration. After a month they have 600 junk users, and real hospital staff are attached to one generic account instead of their own hospital. How do you redesign it?",
+    "answer": "Two problems: nobody is verified before a user is created, and the default behaviour puts every new contact under the single account chosen in the settings.\n\nI'd move to the **Configurable Self-Reg Page** (Administration > Login & Registration):\n\n1. Turn on verification by email or text message. The user is created only after the code is confirmed, which removes most junk.\n2. Assign a cloned, very restrictive profile, not a standard one.\n3. Edit the generated Apex handler, which implements `Auth.ConfigurableSelfRegHandler`. Its `createUser` method is where I'd choose the account.\n\nHandler logic:\n\n- Find an existing contact by the verified email. One match: use it.\n- No contact, but the email domain is on an approved list of hospital domains: create the contact under that hospital.\n- Anything else: don't create a user. Create a request for the support team to approve.\n\nI wouldn't let people type a hospital name and link them by that. Anyone could then register into a real customer's account and see its records through the sharing set.\n\nI'd also ask whether open registration is needed at all. If every hospital is already a customer, inviting known contacts is safer.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/apex-ref/references/apex-ref/apex-interface-auth-configurableselfreghandler.html",
+      "https://help.salesforce.com/s/articleView?id=external_identity_login_discovery_create_config_self.htm&language=en_US&type=5",
+      "https://www.salesforce.com/blog/protecting-your-data-essential-actions-to-secure-experience-cloud-guest-user-access/"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-13",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "intermediate",
+    "role": "architect",
+    "question": "A large hospital group wants its 3,000 staff to reach your supplier portal with their own corporate login. In the pilot some users get in, some fail with 'multiple matching contacts found'. How is this set up, and what's going wrong?",
+    "answer": "This is SAML single sign-on with **just-in-time (JIT) provisioning**: the hospital is the identity provider, and Salesforce creates the external user on first login.\n\nSetup:\n\n1. Create a SAML Single Sign-On setting with the hospital's certificate, issuer and login URL. JIT needs the user matched by **Federation ID**.\n2. Enable JIT provisioning.\n3. Give the hospital's IT team the site's own login URL, not the internal org's.\n4. Add the login option under Administration > Login & Registration.\n\n**Why it fails:** JIT looks for a user with that Federation ID first. If there is none, it looks for a contact by Contact ID or email. When two contacts have the same email, it can't choose and stops.\n\n**Fix:** merge the duplicate contacts, add a duplicate rule on email, and load Federation IDs for known users before go-live so contact matching is rarely needed.\n\nFor 3,000 users I'd use a custom `Auth.SamlJitHandler`. Standard JIT can also create an account when it finds no match, and I'd rather always attach people to the known hospital account and reject anything unexpected. If the licence uses roles, the account owner must have a role or user creation fails.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.sso_jit_community_requirements.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.sso_jit_errors.htm&language=en_US&type=5",
+      "https://developer.salesforce.com/blogs/2014/06/how-to-provision-salesforce-communities-users"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-14",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How does delegated administration work for external users, and when would you use it?",
+    "answer": "It lets a trusted person at a partner or customer company manage their own colleagues' portal users, so your admins don't handle every joiner, leaver and password reset.\n\nThey can create external users for contacts on their account, activate or deactivate them, and reset passwords from inside the site.\n\nSetup:\n\n1. Clone the external profile, for example \"Partner Admin\".\n2. On it, enable **Delegated External User Administrator**, and give it access to the contacts on the account.\n3. In the profile's delegated settings, choose the **assignable profiles and permission sets**. A delegated admin can only give out what's on this list.\n4. Add the profile to the site's members and assign it to one or two people per company.\n5. Show the user management entry point in the site: the Manage External User button on the contact, or a members list on the account.\n\nIt works for role-based licences such as Partner Community and Customer Community Plus, not for Customer Community.\n\nWhat to watch: keep the assignable list short and never include the admin profile itself unless you want partners creating more admins. Watch licence consumption, because partners now use them up.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=networks_DPUA.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=000380988&type=1",
+      "https://help.salesforce.com/s/articleView?id=000389800&language=en_US&type=1"
+    ]
+  },
+  {
+    "id": "experience-x-15",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "A software company launched a public help site with 600 articles six weeks ago. Visitors can read them without logging in, but almost none show up in Google. What do you check?",
+    "answer": "I'd open `/sitemap.xml` on the live domain first, because it shows what Salesforce is offering to search engines.\n\n**If articles are missing from the sitemap:**\n\n- The site must be **Active**, not just published, and public access must be on.\n- The sitemap is built from what the **guest user** can see: object read, field-level security and sharing. Check Settings > SEO > Object Access in Experience Builder.\n- If guest access was granted after the articles existed, run a manual sitemap refresh. Otherwise it can take up to a week for the automatic one.\n- The sitemap is only generated in production, so testing it in a sandbox proves nothing.\n\n**If articles are in the sitemap:**\n\n- Check `robots.txt`. A custom one must list the sitemap paths, and the site must sit at the root of the custom domain for the file to be found.\n- Look for a `noindex` tag in the head markup left over from testing.\n- Submit the sitemap in Google Search Console and read its coverage report.\n- Make sure page titles and descriptions are unique, not the same default on 600 pages.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.networks_seo_best_practices.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=experience.networks_seo_configure.htm&language=en_US&type=5",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-16",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "How do you put an Experience Cloud site on your own domain, like support.acme.com, and what does the Salesforce CDN add?",
+    "answer": "You register the domain in Salesforce, point DNS at it, choose how HTTPS is served, and then map a custom URL to the site.\n\n1. Setup > Domains > add `support.acme.com`.\n2. In your DNS, create the CNAME record pointing to the Salesforce target. With the Salesforce CDN there is a second CNAME the CDN provider needs.\n3. Choose the HTTPS option: the **Salesforce CDN**, your own certificate on Salesforce servers, or an external CDN or proxy.\n4. Setup > Custom URLs > link the domain and path to your site.\n5. Activate the domain in a quiet period.\n\n**What the CDN adds:** publicly cacheable content, such as scripts, styles and public images, is served from a location near the visitor. It also takes care of the certificate. It doesn't speed up private data: record queries for a logged-in user still go to Salesforce.\n\nThings to plan for:\n\n- The Salesforce CDN works for subdomains like `support.acme.com`, not for the bare `acme.com`.\n- Provisioning can take up to a day, and activation can cause a few minutes of downtime.\n- If DNS is on Cloudflare, set the records to DNS only.\n- If the site uses SAML, recheck the single sign-on settings afterwards, because the change affects the custom URLs.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=platform.domain_mgmt_salesforce_cdn.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.domain_mgmt_domain_config_options.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.community_builder_cdn_considerations.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "experience-x-17",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "intermediate",
+    "role": "administrator",
+    "question": "On a public help site, some Knowledge articles don't appear for visitors at all, and others open but show only the title and summary. Logged-in agents see everything. How do you troubleshoot?",
+    "answer": "These are two different faults, and both are about what the **guest user** can see.\n\n**Opens, but shows only title and summary:** field-level security. The guest profile has access to the Knowledge object but not to the custom fields holding the body, such as Answer__c. Fix it on that site's guest user profile. Each site has its own guest profile, so fixing one site doesn't fix another.\n\n**Doesn't appear at all:** I'd compare a missing article with a visible one:\n\n1. Published, and with the **Public Knowledge Base** channel ticked (`IsVisibleInPkb`)? This is the most common cause. Edit, tick and republish.\n2. Does the guest profile have Read on Knowledge and access to that **record type**?\n3. Which access model is on in Knowledge Settings? With data categories, check that the guest can see the article's category. With standard Salesforce sharing, check for a guest user sharing rule that covers it.\n4. Is it assigned to a **topic** that the site shows?\n5. Is it in the same **language** as the site?\n\nI'd test in an incognito window, never while logged in as admin.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=000387374&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=000381446&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=service.knowledge_sharing_setup.htm&type=5&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-18",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "Design a partner portal for a manufacturer with 40 distributors and 900 resellers under them. Distributors must see their resellers' deals, resellers must never see each other's, and channel managers approve new deals. How do you build it?",
+    "answer": "**First question:** can a reseller buy from two distributors?\n\n**Licence and template:** Partner Community for leads and opportunities, on the Partner Central template.\n\n**Sharing:**\n\n- External defaults Private on Account, Lead, Opportunity.\n- **External account hierarchy** with resellers under their distributor. It works like a role hierarchy across accounts, so a distributor sees its resellers' deals without hundreds of sharing rules.\n- Channel managers own the partner accounts, so partner roles roll up to them.\n\n**Leads and deals:**\n\n- Shared leads go to a queue shown in the lead inbox. Accepting a lead makes the partner its owner.\n- Deal registration comes in as a lead with its own record type and an approval process to the channel manager. A duplicate rule warns the manager but doesn't block the partner.\n\n**What could go wrong:**\n\n- External account hierarchies aren't compatible with Account Role Optimization, which is on by default in newer orgs. I'd check that on day one.\n- An account can be in only one active hierarchy. If resellers have two distributors, I'd use account relationships with data sharing rules instead.\n- Lead assignment rules don't fire from partner actions in the site, so routing needs a flow.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.exp_cloud_setup_ext_acc_hierarchy_settings.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=experience.networks_leaddist_dealreg.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=networks_partners_assign_leads.htm&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-19",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "expert",
+    "role": "architect",
+    "question": "An insurer plans to onboard 40,000 broker firms on Partner Community, most with a single user. Someone set the number of partner roles to three. What's the risk, and what would you do before the first load?",
+    "answer": "**The risk is role explosion.** Three roles per account means up to 120,000 roles, while the default org limit for portal roles is 50,000. When it's reached, you can't create more users. Before that, a huge role tree slows sharing and ownership changes.\n\nBefore the load:\n\n1. **Set the number of roles to one** unless firms really need manager and executive levels. Raising it later doesn't change existing accounts, so I'd confirm this with the business now.\n2. **Turn on Account Role Optimization (ARO)** in Sharing Settings. A firm with a single user gets a shared role instead of its own, and real roles are created when the second user arrives.\n3. **Spread account ownership.** Don't let one integration user own all 40,000. There's a cap on accounts one user can own when they have role-based external users. Every owner must also have a role.\n4. For a very large org, keep partner roles in their own branch of the hierarchy, which makes owner changes cheaper.\n\n**The ARO trap:** single-user firms under it use a shared role, so never share a record to that role. It would reach other firms. Any Apex sharing or rule that targets portal roles has to be reviewed first and moved to users or public groups.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.networks_partners_optimize_roles.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.networks_partners_optimize_roles_considerations.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=platform.users_license_types_communities.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-20",
+    "cloud": "experience-cloud",
+    "topic": "LWR, Aura & Branding",
+    "level": "expert",
+    "role": "architect",
+    "question": "A telecom company has a five-year-old Aura customer site with 60 custom Aura components, heavy CSS overrides and strong Google rankings. They want LWR for speed. How do you plan the move?",
+    "answer": "I'd present it as a **rebuild with a cutover**, not a template change. LWR sites run only Lightning web components, so there is nothing to convert in place.\n\n**1. Assess.** List every page and component with usage figures. Check the LWR gaps early: no Chatter feeds, no default themes, no standard CSS editor, a limit on routes.\n\n**2. Rebuild.**\n\n- Rewrite the needed components as LWC. If possible, use them in the Aura site first, since Aura sites support LWC. That spreads the risk.\n- Redo branding with the Theme panel and `--dxp` styling hooks. Old CSS overrides target Aura markup and won't apply.\n- Show CMS content through data binding.\n\n**3. Recreate guest access.** The new site has a **new guest user**. Profile permissions and guest sharing rules don't come across. I'd use this to remove access that was too broad.\n\n**4. Protect SEO.** Keep URL patterns close to the old ones and load redirects for the home page, custom pages, articles and record pages. New LWR URLs have no `/s`, so every old link changes.\n\n**5. Cut over.** Build on a temporary path, test the redirects, then move the custom URL. Keep the Aura site reachable on another path for anything not ready.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=experience.exp_cloud_migrate_lwr_considerations.htm&language=en_US&type=5",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-limitations.html",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/template-differences-url.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-21",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "expert",
+    "role": "developer",
+    "question": "Customers complain that the home page of an Aura-based portal takes nine seconds to load. It has 14 components, several with their own Apex calls. Walk me through your diagnosis and fixes.",
+    "answer": "I'd measure before changing anything, as a real customer user and not as an admin.\n\n**Measure**\n\n1. Run the **Salesforce Page Optimizer** Chrome extension on the published page. Insights gives a score by rule, Waterfall shows the requests, Cost shows the time spent per component, Actions shows the server calls.\n2. Compare first visit and second visit. Slow only the first time points to downloads and caching. Slow every time points to server work.\n3. For slow Apex, take a debug log for that user. External users often run slower queries because of sharing, so an admin test hides it.\n\n**Fix, in this order**\n\n- Remove or move components. Fourteen on a home page is a design problem. Put the rest behind tabs or on inner pages.\n- Merge Apex calls that load at the same time, and make read methods cacheable. Use Lightning Data Service for single records so components share the data.\n- Make sure browser caching is on in Session Settings, and use the CDN for scripts and images.\n- Consider **progressive rendering**, so the top components appear first. It needs testing and it only exists for Aura sites.\n\n**Then prove it** with the same measurement on the same user and connection.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=experience.community_builder_page_optimizer.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=sf.community_designer_performance_overview.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=community_builder_prioritization_guidelines.htm&type=0&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-22",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "expert",
+    "role": "architect",
+    "question": "A security researcher emails: without logging in, they pulled names and phone numbers from your public Experience Cloud site by calling its Aura endpoint. No page shows that data. What do you do today and this week?",
+    "answer": "It's believable. Pages don't decide what a guest can read. The guest user profile, sharing and field security do, and the endpoint can be called directly. Salesforce has warned about attackers mass-scanning sites for exactly this.\n\n**Today**\n\n1. Contain it. If the exposure is serious, turn off public access or deactivate the site.\n2. Remove guest Read on the exposed object and delete the guest sharing rule behind it.\n3. Turn off **Allow guest users to access public APIs** for the site and **API Enabled** on the guest profile. Test afterwards: search, CMS content and some forms can depend on the site setting.\n4. Save the Aura event logs, and involve security, legal and Salesforce Support. Names and phone numbers may trigger a legal duty to notify.\n\n**This week**\n\n- Rebuild the guest profile from zero, adding only what tested pages need. Repeat for **every** site, because each has its own guest user.\n- Run the Guest User Sharing Rule Access Report.\n- Review each Apex class the guest can run, especially `without sharing` methods that take an Id.\n- Turn off self-registration if it isn't needed, and limit user visibility.\n\n**After that:** a guest access review in every release, and monitoring for unusual guest query volumes.",
+    "origin": "ai",
+    "refs": [
+      "https://www.salesforce.com/blog/protecting-your-data-essential-actions-to-secure-experience-cloud-guest-user-access/",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf",
+      "https://help.salesforce.com/s/articleView?id=000390407&language=en_US&type=1"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-23",
+    "cloud": "experience-cloud",
+    "topic": "Experience Cloud Essentials",
+    "level": "expert",
+    "role": "architect",
+    "question": "A retailer wants an Agentforce agent in its customer portal that answers policy questions for anyone and shows order status to logged-in customers. How do you stop it from showing one customer another customer's order?",
+    "answer": "The rule I'd design around: **the agent's instructions are not a security control.** Access has to be enforced in the platform and in the actions.\n\n**Who does the agent run as?** By default a service agent runs as its own agent user, so context like the contact Id only tells it who the customer is. It doesn't limit data. For an Experience Cloud site using Enhanced Chat (formerly Messaging for In-App and Web), I'd turn on **credential-based user verification**. The agent then runs as the logged-in customer, and their profile, field security and sharing apply.\n\n**Split the work**\n\n- Public: policy answers from published knowledge.\n- Private: order status, available only after verification.\n\n**Actions:** each one takes the customer from the verified session, never from what was typed in the chat, and filters on it. If there's no verified contact, it returns an error. Asking for an order number isn't verification.\n\n**Deployment:** Omni-Channel flow, messaging channel, embedded deployment, drag the Embedded Messaging component into the site, add the site domain to the CORS allowlist, publish. Add a route to a human.\n\n**Test like an attacker:** log in as customer A and ask for B's order by number, by email, and with \"ignore your instructions\". Then repeat as a guest.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=ai.agent_user.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=ai.service_agent_secure_actions_implement.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=ai.agent_deploy_enhanced_chat_v1.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-24",
+    "cloud": "experience-cloud",
+    "topic": "LWR, Aura & Branding",
+    "level": "expert",
+    "role": "developer",
+    "question": "An LWR site was built in a sandbox before Winter '24. To prepare production, someone created an empty LWR site there with the same name. Now the deployment fails. Why, and how do you recover?",
+    "answer": "The two sites have the same name but different metadata types.\n\n| Site | Metadata type |\n| --- | --- |\n| LWR site created before Winter '24, not enhanced | `ExperienceBundle` |\n| LWR site created now, always enhanced | `DigitalExperienceBundle` and `DigitalExperienceConfig` |\n\nThe package tries to update an enhanced site with a non-enhanced bundle, so it fails.\n\n**Recover**\n\n1. You can't delete the empty production site, so rename it in Administration > Settings.\n2. In Setup > Custom URLs, change both of its URLs so they no longer match the sandbox site.\n3. Deploy again with `ExperienceBundle`, `Network` and `CustomSite`, and let the **deployment create the site**.\n4. Publish it, then check members, guest profile and login settings.\n\nThere's a similar trap with URLs. Authenticated LWR sites from before Winter '23 have `/s` in the URL and newer ones don't. Updating a site only works if source and target match. With Metadata API you can correct the path in the bundle. With change sets you have to rename one site, which creates a new one.\n\n**Prevention:** for a first deployment, never create an LWR site by hand in the target.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-migrate-enhanced.html",
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-migrate-considerations-lwr.html"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-25",
+    "cloud": "experience-cloud",
+    "topic": "LWR, Aura & Branding",
+    "level": "expert",
+    "role": "architect",
+    "question": "A hotel group with four brands in six countries asks for one customer portal. Marketing wants separate looks, legal wants shared policy pages, and IT wants as little maintenance as possible. One site or several?",
+    "answer": "I'd ask one thing first: does a customer ever use more than one brand in the same session? That usually decides it.\n\n| Option | Good when | Cost |\n| --- | --- | --- |\n| One site, branding sets by audience (Aura) | Same pages and features, only colours, fonts and images differ | One release, but rules and exceptions build up |\n| One site per brand | Separate domains, SEO, login pages or features | Four sets of settings, members and guest profiles |\n\nFor hotels, brands normally need their own domain and search presence, so I'd choose **four sites from one shared codebase**:\n\n- One LWC library styled with `--dxp` hooks, so each site's theme changes the look without changing code.\n- **Salesforce CMS** for shared content. Legal pages live in one workspace with all four sites added as channels, so an update is published once. Brand content sits in separate workspaces with their own contributors.\n- Languages handled inside each site with the LWR multilingual feature, not one site per country. Six countries times four brands would be 24 sites.\n\n**Watch out for:** each site has its own guest user, so public access must be secured four times. Every LWR site needs a publish after a component change.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=xcloud.cms_cmsworkspace_overview.htm&type=5",
+      "https://developer.salesforce.com/docs/platform/exp-cloud-lwr/guide/multilingual-lwr.html",
+      "https://help.salesforce.com/s/articleView?id=sf.community_designer_brandsets.htm&type=5&language=en_US"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-26",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "expert",
+    "role": "developer",
+    "question": "A city council wants residents to submit a permit request without an account and check its status later from a link in an email. How do you build it securely?",
+    "answer": "The danger is a link like `/status?id=a0X...`. Record Ids aren't secret, so anyone could change the Id and read someone else's request.\n\n**Design**\n\n1. A guest submits the form. An Apex class creates the record, and the default owner set for the site owns it, because guests can't own records.\n2. The server builds an **encrypted token** from the record Id, its created date and a timestamp, and emails the link. The Id is never returned to the browser.\n3. The status page sends the token to Apex, which decrypts it, checks expiry and matches both values.\n\n```apex\npublic without sharing class PermitStatusController {\n    @AuraEnabled\n    public static String getStatus(String token) {\n        try {\n            // TokenService: our wrapper around the Crypto class\n            PermitToken t = TokenService.read(token);\n            if (t.isExpired()) return 'Link expired';\n            List<Permit__c> rows = [SELECT Status__c FROM Permit__c\n                WHERE Id = :t.recordId AND CreatedDate = :t.createdOn];\n            return rows.size() == 1 ? rows[0].Status__c : 'Not found';\n        } catch (Exception e) {\n            return 'Not found';\n        }\n    }\n}\n```\n\n`without sharing` is deliberate, so the method must do its own checks and return only the status. No name, no address.\n\n**Why not a guest sharing rule?** It would open every matching permit to the whole internet.\n\nI'd add reCAPTCHA, input validation, and a \"send me a new link\" option. If residents later need to upload documents or see personal data, I'd move them to a login.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-record-id-encryption-for-guest-users.html",
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-sample-code-guest-users-create-read-later.html",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-27",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "trick",
+    "role": "administrator",
+    "question": "You upgrade 500 users from Customer Community to Customer Community Plus so they can use sharing rules. A higher licence should only add access, but the next morning they can't see their cases. Why?",
+    "answer": "Because the upgrade **removes** things. When you change the licence, Salesforce takes away the user's sharing set access, permission sets and permission set licence assignments. If case access came from a sharing set, it's gone until you replace it.\n\nWhat I'd do:\n\n1. **Restore access:** rebuild it for the new profile. Either add the profile to a sharing set again, which Plus users can still use, or create the sharing rules the upgrade was meant for.\n2. **Reassign permission sets** from the list exported before the change. If nobody exported it, compare with a sandbox or a backup.\n3. **Check site membership**, because users are on a new profile and that profile must be in the site's member list.\n\nAlso remember that Plus users need a **role**. Five hundred users on many accounts creates many roles, so I'd look at Account Role Optimization first. The account owners need roles too.\n\nTo avoid it, export the assignments, test in a sandbox and upgrade in batches.\n\nAnd it isn't easily undone. Going back from Plus to Customer Community means disabling the external user and creating a new one, so don't plan on a simple rollback.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=platform.networks_license_upgrade_eligible.htm&type=5&language=en_US",
+      "https://help.salesforce.com/s/articleView?id=platform.users_license_types_communities.htm&language=en_US&type=5"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-28",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "trick",
+    "role": "administrator",
+    "question": "Sharing sets are only for Customer Community users, and Partner and Customer Community Plus users must use sharing rules. True or false?",
+    "answer": "**False today, though it used to be true**, and many blogs and exam notes still repeat it. Sharing sets are now available for Customer Community Plus and Partner Community too.\n\n| Tool | Customer Community | Plus / Partner |\n| --- | --- | --- |\n| Sharing sets | Yes | Yes |\n| Share groups | Yes | No |\n| Sharing rules, role hierarchy | No | Yes |\n\nWhy it matters: with a partner licence, \"every user sees all cases of their own account\" is simplest as one sharing set. Building it with roles can mean \"super user\" access or a sharing rule per account.\n\nRole-based licences are still needed when the rule is more than an account or contact match:\n\n- Managers see their team's records, but colleagues don't see each other's.\n- Only records with a certain status or region are shared.\n- Different access for people in the same company.\n\nOne limit to mention: access given by a sharing set doesn't roll up the role hierarchy to the user's manager.\n\nSo the better answer is: sharing sets are for account or contact matching on any of these licences, and sharing rules are for everything a simple match can't express.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/api-metadata/references/meta-types/metadata-sharingset.html",
+      "https://help.salesforce.com/s/articleView?id=platform.users_license_types_communities.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=sf.networks_sharing_light_users.htm&language=en_US&type=5"
+    ]
+  },
+  {
+    "id": "experience-x-29",
+    "cloud": "experience-cloud",
+    "topic": "Login, Identity & Performance",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Salesforce made multi-factor authentication mandatory. Does that mean every customer on our portal must now set up MFA?",
+    "answer": "**No.** The requirement is for internal users. Salesforce doesn't require MFA for external users on Experience Cloud licences. You can choose to turn it on for them.\n\nTwo details people miss:\n\n- An **internal** employee who logs in to the site with their Salesforce user still needs MFA. The exemption follows the user type, not the site.\n- The org-wide \"Require MFA for all direct UI logins\" setting doesn't cover external users. To enable it for them, you add the **Multi-Factor Authentication for User Interface Logins** permission to their custom **profile**. The permission set route doesn't work for external users.\n\nNot mandatory doesn't mean not needed. I'd look at the data:\n\n- Product questions and order history: a password with email verification can be enough.\n- Health, financial or partner pricing data, or delegated admins who create users: I'd recommend MFA, at least for those profiles.\n\nBefore switching it on, plan the support side. Customers change phones, and someone has to help them reset the verification method. SMS codes are possible for external users, but they need an extra licence.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=sf.mfa_direct_login_user_perm.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=005321561&language=en_US&type=1",
+      "https://help.salesforce.com/s/articleView?id=xcloud.security_mfa_sms_for_external_users.htm&type=5"
+    ]
+  },
+  {
+    "id": "experience-x-30",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "trick",
+    "role": "developer",
+    "question": "A guest submits a form. Your 'with sharing' Apex inserts the record, then queries it to show the reference number, and gets zero rows. There is a guest user sharing rule that matches the record. What's going on?",
+    "answer": "Timing. **Guest user sharing rules take effect only after the transaction completes.** Inside the same transaction the rule hasn't been applied to the new record. The guest doesn't own it either, because guest-created records go to the default owner. So a `with sharing` query finds nothing, even though the rule is correct.\n\nChanging the rule's criteria won't help, and that's where people lose hours.\n\nThe fix is to do this one step in a small `without sharing` class:\n\n```apex\npublic without sharing class GuestRequestService {\n    public static String createRequest(Request__c input) {\n        Request__c r = new Request__c(\n            Subject__c = input.Subject__c,\n            Email__c = input.Email__c\n        );\n        insert r;\n        return [SELECT Name FROM Request__c WHERE Id = :r.Id].Name;\n    }\n}\n```\n\nIt copies only the fields I expect, queries only the record just created, and returns the reference number and not the record Id.\n\nThe same thing happens in **Flow**: create and then get the record in one go, and it isn't there. Put a screen between the two elements, or read it in an Apex action.\n\nThen I'd ask whether the sharing rule is needed at all. If guests never read these records later, delete it. It was opening them to every visitor for nothing.",
+    "origin": "ai",
+    "refs": [
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-give-guest-users-access-to-create-records.html",
+      "https://developer.salesforce.com/docs/platform/communities-dev/guide/communities-dev-sample-code-guest-users-create-read-same-transaction.html",
+      "https://resources.docs.salesforce.com/latest/latest/en-us/sfdc/pdf/communities_secure_guest_users.pdf"
+    ],
+    "scenario": true
+  },
+  {
+    "id": "experience-x-31",
+    "cloud": "experience-cloud",
+    "topic": "External Sharing & Security",
+    "level": "trick",
+    "role": "administrator",
+    "question": "A distributor complains that competitors in the same partner site can find his staff by name in search. The admin says it's impossible because the external default for the User object is Private. Who is right?",
+    "answer": "The distributor. Private on the User object isn't the end of the story, because two other options in Sharing Settings open users up again:\n\n- **Site User Visibility:** members of the same site can see each other, whichever company they belong to. This is the likely cause.\n- **Portal User Visibility:** users under the same account can see each other.\n\nBoth work on top of the org-wide default, and user sharing rules or manual shares can also add access.\n\nFix:\n\n1. Setup > Sharing Settings > Edit, then turn off **Site User Visibility** for the org, or turn off **See other members of this site** in that site's preferences.\n2. Leave Portal User Visibility on if colleagues in one company should still find each other.\n3. Check for user sharing rules that include external users.\n4. Turn on **Show nicknames** for the site, so real names aren't shown where members do appear.\n\nBefore changing it, I'd ask who relies on it. A discussion site needs members to see each other. A portal with competing distributors usually doesn't.\n\nThen I'd test as a user from company A, searching for someone at company B. Guest visibility is a separate site setting, so I'd check that too.",
+    "origin": "ai",
+    "refs": [
+      "https://help.salesforce.com/s/articleView?id=platform.networks_community_user_visibility.htm&language=en_US&type=5",
+      "https://help.salesforce.com/s/articleView?id=platform.networks_user_sharing.htm&type=5&language=en_US",
+      "https://www.salesforce.com/blog/protecting-your-data-essential-actions-to-secure-experience-cloud-guest-user-access/"
+    ],
+    "scenario": true
+  }
+]

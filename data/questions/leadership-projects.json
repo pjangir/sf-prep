@@ -1,0 +1,462 @@
+[
+  {
+    "id": "leadership-01",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Describe your role as technical lead. What are you responsible for day to day?",
+    "answer": "I lead a team of five Salesforce developers and a three-person mobile team on the BPcloud product. Day to day: sprint planning and estimation with the product owner, solution design for new features, code review on every pull request, unblocking developers, the CI/CD pipeline and release process, and the technical relationship with our four US clients: status, risks, and the 'can we do X' questions. I still code about 40% of my time, mostly the hard parts and the reference implementations others follow.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-02",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How do you estimate work?",
+    "answer": "- Break the feature into stories small enough that each is under three days.\n- Estimate in story points as a team (planning poker), with the person likely to do it setting the anchor.\n- Compare against a similar past story; our velocity history is the calibration.\n- Add explicit tasks for tests, code review and deployment; they're not free.\n- For a client quote, convert points to days using the team's real velocity, add a risk buffer per unknown integration, and state assumptions in writing.\n\nExample: The Mapbox navigation feature was estimated at 21 points; it took 26 because iOS background location permissions took a week we hadn't planned. The retro action was a standing 'platform permissions' spike for any mobile feature touching OS capabilities.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-03",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How do you run code reviews?",
+    "answer": "Every change is a pull request with a template: what, why, how tested, AI used. The pipeline runs Code Analyzer and tests before a human looks. Reviewers check design fit, limits and security first, style last. I aim for under 24 hours turnaround so nobody is blocked. Feedback is on the code, not the person, and if a review turns into a debate we take it to a 15-minute call rather than 20 comments. Juniors review seniors' code too; it's how they learn the codebase.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-04",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How do you mentor junior developers?",
+    "answer": "Pair on their first ticket in each new area, then let them own the next one with me reviewing. Give them a real feature, not a toy. Weekly 30 minutes one-on-one about what they're stuck on and what they want to learn. Trailhead and certification targets tied to the work they're doing. Two of the developers I hired as freshers are now handling client calls on their own modules.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-05",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Tell me about a sprint that went wrong and what you did.",
+    "answer": "Situation: a release with the Accounting Seed payment posting was due for a client's month-end. Task: three days before, we found rollback didn't cover a partial posting failure, leaving half-posted invoices. Action: I pulled two developers off lower-priority stories, we wrapped the posting in a savepoint with a compensating cleanup, wrote tests for the failure path, and I told the client the same day that we'd hit a defect and would either ship the fix on time or delay a day rather than ship broken. Result: shipped on time, the client thanked us for the early heads-up, and we added 'failure path test' to the definition of done for any integration story.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-06",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you handle a disagreement with a solution architect or a client's technical lead?",
+    "answer": "Start by making sure I understand their constraint; most disagreements are about a constraint I don't see. Then lay out options with trade-offs in writing, not in the meeting. If it's their call (their org, their budget), I state my recommendation and the risk, and then commit to their decision fully. Example: a client architect wanted Process Builder retained because their admins knew it. I recommended Flow, documented the migration cost and the maintenance risk, and we agreed to migrate object by object over two releases rather than all at once.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-07",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you communicate status and risk to clients?",
+    "answer": "Weekly written status: done, in progress, blocked, risks with owner and date, decisions needed. Risks go in the moment they're identified, not when they become issues. Bad news early and in person or on a call, then in writing. No technical jargon in the client summary; the detail goes in an appendix for their tech lead. In sprint reviews we demo working software, not slides.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-08",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you keep quality up when the deadline is fixed?",
+    "answer": "Scope is the variable, not quality. I'll cut features, never tests or reviews, because the debt comes back with interest during hypercare. I negotiate scope with the product owner using the story list ranked by value, and I make the trade explicit: 'we can ship A and B by Friday; C moves to next sprint'. If the team has to work late, it's for one sprint with a recovery week after, and I'm there with them.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-09",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How did you build and manage the mobile team from scratch?",
+    "answer": "Situation: BPcloud needed a field app and nobody on the team had shipped to app stores. Task: stand up a mobile capability in six months. Action: I hired one senior React Native developer and two mid-level, chose React Native because our web team already knew React, set up the shared Node.js API layer so mobile and web wouldn't diverge, defined the offline model and coding standards up front, and ran the first store submissions myself so I understood the process before delegating. Result: both apps in the stores in five months, weekly releases since, and the senior developer now leads mobile day to day while I stay on architecture.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-10",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you decide what to build in the package versus what to customise per client?",
+    "answer": "If two clients ask for it, or one asks and I can see the others needing it, it goes in the package with configuration. If it's one client's process quirk, it's a config-driven extension: custom metadata, a flow they own, a plugin class. Never a client branch. I track requests in a product backlog with the client name, and once a quarter we review the 'only one client' items to see if they've become patterns. This kept us at one codebase across four clients.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-11",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you handle a team member who is underperforming?",
+    "answer": "First, find out why; it's usually unclear expectations, a skills gap, or something outside work. Set clear, written expectations for the next four weeks with specific outcomes, pair them with a stronger developer, and check in weekly. Most people recover once the target is concrete. If it doesn't improve, I involve HR early and follow the process fairly; it's worse for the team to let it drift. I've had one case that ended in a role change to QA, where the person is now strong.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-12",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "expert",
+    "role": "consultant",
+    "question": "What would you do differently if you started BPcloud again?",
+    "answer": "Three things. Design the data model with the deprecation rules of managed packages in mind from day one; we carry two deprecated fields because we rushed the first release. Start with the standard Field Service mobile app and go custom only for what it couldn't do, instead of custom from the start. And put a feature-flag framework in before the second client, not the third. Those are the lessons I'd bring to a consultancy engagement: decide what's permanent early, and prefer standard until it proves inadequate.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-13",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Have you ever shipped something you weren't proud of?",
+    "answer": "Yes. An early version of the document upload used Salesforce Files before we moved to S3; it worked but cost clients storage and was slow for large plans. The honest answer is that we shipped to hit a date, learned from client feedback, and replaced it within two releases. Interviewers want to hear you can own a compromise and fix it, not that you've never made one.",
+    "origin": "doc"
+  },
+  {
+    "id": "leadership-14",
+    "cloud": "leadership-projects",
+    "topic": "Team Leadership & Delivery",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Would you take a role with less leadership if the technical work were more interesting?",
+    "answer": "Yes, and I'd say so directly. What I want is to solve hard Salesforce problems for clients; leading a team is one way to do that, and hands-on senior development on complex implementations is another. What I wouldn't want is to stop doing the technical work altogether.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-01",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): Give me the 90-second overview.",
+    "answer": "BPcloud is a Salesforce-native platform for US contractors: electrical, plumbing, HVAC, general. It unifies estimating, billing, project management and field execution on one data model, packaged as an AppExchange-approved managed package (not publicly listed) that's live with four clients. I've been the technical lead since 2023: solution design with the product owner and architects, the Apex/LWC build, integrations with Accounting Seed, Sola Payments, Authorize.Net and Amazon S3, and the CI/CD and release process. The two things I'm proudest of are the reusable field-set-driven related list that clients configure without code, and keeping one codebase across four clients with different processes.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-02",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): Walk me through the data model.",
+    "answer": "Account (client company and their customers) → Project__c (a construction job) → Estimate__c with Estimate_Line__c (bundle-based line items) → Job__c (work units) → Job_Assignment__c (junction to technicians). Billing: Invoice__c with Invoice_Line__c posted to Accounting Seed's Billing objects; Payment__c from the gateways. Document__c holds S3 metadata. Master-detail where the child has no meaning alone (Estimate Line → Estimate); lookups where sharing must differ (Job → Technician). Roughly 30 custom objects, 12 of them global for extension.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-03",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): Why a managed package rather than per-client orgs with unpackaged code?",
+    "answer": "Four clients with the same core process; a package means one release, one test suite, upgrades in place with data preserved, and code protection. The cost is discipline: security review, the deprecation rules (can't delete fields), namespace handling in dynamic code. We accepted that for the maintenance win. Per-client unpackaged code would have been four forks within a year.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-04",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): Tell me about the field-set-driven related list. Why build it and how does it work?",
+    "answer": "Every client wanted different columns on the same related lists and we were deploying layout changes weekly. The component takes object API name, field set name and parent field as design attributes; Apex reads the field set describe, builds columns with proper types, runs dynamic SOQL in user mode, and supports inline edit and sort. Admins change a field set and the list changes. It cut those change requests to zero and is used on about 20 record pages across clients. ([Lightning Web Components, question 11](q:lwc-11) has the implementation.)",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-05",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): How does the Accounting Seed payment integration work end to end?",
+    "answer": "An invoice in BPcloud creates a Billing in Accounting Seed via its Apex API. A payment (portal, mobile or office) goes to the gateway through our PaymentProvider interface (Sola or Authorize.Net), and on success we create an Accounting Seed Cash Receipt and apply it to the Billing, all inside a savepoint so a gateway failure leaves nothing half-posted. Reconciliation runs nightly and flags mismatches. The hard parts were partial payments across multiple billings and refunds, which need a reversing receipt.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-06",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): What broke in production and how did you fix it?",
+    "answer": "The classic: a client added their own trigger on Project__c and we hit the SOQL limit together. Diagnosed with the LIMIT_USAGE_FOR_NS lines in the debug log, moved two of our queries into a lazily-loaded cache, and added a bypass custom setting for their data loads. It led to the rule that every release note lists the SOQL and DML we add per entry point.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-07",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): How do you handle multi-client configuration?",
+    "answer": "Custom metadata for feature flags and integration endpoints, field sets for UI, custom settings for per-org runtime values, a PaymentProvider plugin interface for gateways, and exposed message channels and Platform Events for their own components. No client-specific code paths; if I catch an if (orgId == ...) in review it's rejected.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-08",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "BPcloud (BuildProCloud): What are the limits of the current design?",
+    "answer": "Two deprecated fields from the first release we can't remove. Reporting on cross-object roll-ups relies on trigger-maintained fields rather than a proper analytics layer. And the estimate calculator is Apex-heavy where a client-side LWC calculation would be faster; it's on the roadmap.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-09",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Floor Planner: Give me the 90-second overview.",
+    "answer": "Estimators and field users needed to share floor, electrical and plumbing plans and mark them up. Salesforce is the system of record for the metadata; the files live in Amazon S3; a React web app lets office users upload, annotate, comment and tag; a React Native app lets field users view, annotate and raise issues offline. A shared Node.js API layer serves both, Salesforce Mobile SDK handles login and token refresh, and Apryse (PDFTron) provides the PDF viewer and mark-up. I led delivery and managed the mobile team.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-10",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Floor Planner: Why not keep files in Salesforce?",
+    "answer": "Plan sets are large (hundreds of MB per project), Salesforce file storage is expensive and slow to stream to mobile, and Apryse needs direct file access for mark-up. S3 with pre-signed URLs gave us cheap storage, fast downloads, and no Salesforce API calls for the file bytes. The trade-off is a second system to secure and back up; we mitigated with S3 bucket policies tied to the Node layer's IAM role and a Salesforce-side audit record per download.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-11",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Floor Planner: How is the annotation data stored and synchronised?",
+    "answer": "Apryse exports annotations as XFDF; we store the XFDF per user per document version in S3 alongside the PDF, with a Salesforce Annotation__c record for who/when/what page. Mobile keeps a local copy and merges on sync by annotation Id; conflicts are rare because each user owns their own layer, and the viewer overlays layers. Comments and @mentions are Salesforce records so notifications ride Platform Events to Firebase.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-12",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Floor Planner: How did you secure it?",
+    "answer": "All API calls carry the user's Salesforce OAuth token; the Node layer validates it against Salesforce and uses it for user-scoped reads so sharing is enforced. Server-only tasks use a JWT Bearer integration user. Pre-signed URLs expire in 15 minutes and are scoped to a single object key. No secrets in the clients. It passed the AppExchange security review's external web-app scan on the second attempt; the first flagged a missing rate limit on the upload endpoint.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-13",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "SiteFieldWork App: Give me the 90-second overview.",
+    "answer": "Dispatchers assign work on a React web app; technicians complete jobs on a React Native app. Mapbox gives turn-by-turn from the app; SQLite provides offline with sync on reconnect; Firebase push from Apex tells technicians about assignments; WebSockets give dispatchers live scheduling; multi-merchant payments run through Apex REST with Sola and Authorize.Net. Node services on AWS EC2. I led the platform and owned the store release cycles.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-14",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "SiteFieldWork App: Why WebSockets rather than Platform Events with empApi?",
+    "answer": "The dispatcher UI is a React app outside Salesforce, so empApi wasn't available. We considered the Pub/Sub API (gRPC) directly from the browser but it's not designed for browser clients. So the Node layer subscribes to Platform Events through Pub/Sub API and fans out to browsers over WebSockets. That gives us one server-side subscriber with replay, and lightweight browser connections.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-15",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "SiteFieldWork App: Walk through the offline model.",
+    "answer": "[Mobile SDK, Web & Mobile Apps, question 5](q:mobile-05) has the detail: SQLite as the single source for screens, a local queue for writes with UUIDs and timestamps, idempotent Apex REST endpoint, server-wins for dispatcher fields, client-wins for technician fields, photos via pre-signed S3 uploads. The tricky edge case was a job reassigned while the technician was offline; on sync the endpoint returns a 409 with the new assignment and the app moves the local record to a 'reassigned' state rather than overwriting.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-16",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "SiteFieldWork App: What did the payments piece involve and what was hard?",
+    "answer": "Each client has its own merchant account, so the app never holds credentials: the gateway SDK tokenises the card, our Apex endpoint resolves the merchant from the invoice's account, picks the provider class, charges, records the payment and posts to Accounting Seed in one transaction with a savepoint. Hard parts: idempotency on retries (Idempotency-Key header), PCI scope (kept the app out of it by never touching card data), and Authorize.Net returning 200 with an error code in the body.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-17",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "SiteFieldWork App: What would you change about SiteFieldWork today?",
+    "answer": "Evaluate the standard Field Service mobile app plus LWC offline for the technician side, because the gap it had in 2023 has narrowed and a custom app's maintenance is real. Keep the dispatcher web app; it's where the differentiation is. And move the Node services from EC2 to a managed container service to cut ops work.",
+    "origin": "doc"
+  },
+  {
+    "id": "projects-18",
+    "cloud": "leadership-projects",
+    "topic": "Project Deep-Dives",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Cross-project: Across all three, what is the one decision that paid off most and the one you regret?",
+    "answer": "Paid off: the shared Node.js API layer with versioned routes, which let web and mobile evolve independently of the Salesforce data model and kept old app builds working for months. Regret: not building the automation-bypass and feature-flag framework before the second client; retrofitting it into a released managed package was a full sprint of careful deprecation work.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-01",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Why GearKeep LLC, and why a consultancy after product work?",
+    "answer": "I've spent five years building one product for four clients, which taught me depth: managed packaging, security review, integration at scale. What I want next is breadth across industries and problems, and a consultancy is where that happens. GearKeep LLC specifically because the Salesforce practice combines strategy and delivery, so the work is solving the client's operational problem, not just shipping tickets. And the roles I applied to are hands-on developer roles, which is where I want to stay.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-02",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "basic",
+    "role": "consultant",
+    "question": "You have 7+ years and an architect title; these roles are Senior Analyst level. Why apply?",
+    "answer": "Because the work is what matters to me and the level label less so. I want to be hands-on on complex implementations and learn GearKeep LLC's delivery model from inside; I'm not looking to manage on day one. I'd expect to grow into lead and architect responsibilities as I prove myself here, and I'm comfortable with the compensation band for the role. If there's a Senior Developer or Lead opening that fits better, I'm happy to be considered for that too.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-03",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "basic",
+    "role": "consultant",
+    "question": "Tell me about a time you had to learn something quickly to deliver.",
+    "answer": "Situation: the SiteFieldWork app needed App Store and Play Store releases and nobody on the team had done one. Task: get both apps live in a month. Action: I read Apple's and Google's review guidelines end to end, built a demo org and reviewer account, ran a TestFlight cycle with real technicians, and kept a checklist of every rejection reason. Result: iOS approved on the second submission, Android on the first, and the checklist became the team's standard.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-04",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "basic",
+    "role": "consultant",
+    "question": "How do you handle ambiguous requirements?",
+    "answer": "Write down what I think the requirement means with a concrete example and send it back within the same day; ambiguity resolves fastest against something specific. Ask what problem the requirement solves, because the stated ask is often one solution to a different problem. Then build the smallest version that tests the assumption and show it in the next sprint review. I'd rather be corrected on a prototype in week one than on a release in week six.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-05",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Tell me about a time a client pushed back on your recommendation.",
+    "answer": "Situation: a client wanted every subcontractor to have full Salesforce licences to use the portal. Task: I recommended Customer Community Plus licences with a portal design instead, at a fraction of the cost. Action: they were worried about functionality gaps, so I built a one-day proof in their sandbox showing the job list, document upload and invoice submission on the community licence. Result: they went with the community design and saved on licences; the proof took one day and settled a two-week debate.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-06",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "Describe a time you made a mistake that affected a client.",
+    "answer": "Situation: I approved a release that changed the default sort on a related list, and a client's estimators had built their process around the old order. Task: they reported it as a blocker the next morning. Action: I called the client, owned it, shipped a patch making sort configurable the same day, and added UI-behaviour changes to our release notes checklist. Result: the client appreciated the speed and honesty; we've had no similar incident since.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-07",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you work with people who aren't technical?",
+    "answer": "Translate everything into their terms: outcomes, time, cost, risk. I use their vocabulary (estimates, change orders, crews) rather than mine (objects, triggers). I show rather than describe: a click-through in the sandbox beats a diagram. And I ask them to explain their process back to me before I design anything; the contractor who walked me through how a change order really gets approved saved us from building the wrong approval flow.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-08",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "intermediate",
+    "role": "consultant",
+    "question": "How do you manage your time across multiple clients or projects?",
+    "answer": "Written priorities agreed with the product owner every Monday; a rule that client-facing issues jump the queue but everything else goes on the board; blocks of deep work in the morning with no meetings; and honest capacity conversations rather than saying yes to everything. When two clients needed releases in the same week, I told both the exact plan and the trade-off, and one chose to wait a week for a bigger release.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-09",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "expert",
+    "role": "consultant",
+    "question": "What does 'ownership' mean to you on a client engagement?",
+    "answer": "The outcome is mine even when the cause isn't. If the client's ERP integration breaks and it's their vendor's fault, I'm still the person who diagnoses it, explains it, and gets it fixed or worked around. Ownership also means saying no to work that won't deliver value, and saying early when something is going wrong. It's the thing that turns a vendor into a partner.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-10",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How would you approach your first 30 days on a GearKeep LLC engagement?",
+    "answer": "- Week 1: read the SOW and the solution design; meet the client's admin and their technical lead; get org access and read the existing code and automation inventory.\n- Week 2: take a real ticket end to end through GearKeep LLC's pipeline so I learn the delivery process, not just the org.\n- Week 3: write a short note of risks and quick wins I've seen (unbulkified triggers, missing tests, security gaps) and share with the lead; no unrequested refactors.\n- Week 4: own a feature, present it in the sprint review, and ask the client what they'd change.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-11",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "expert",
+    "role": "consultant",
+    "question": "Describe a time you had to deliver bad news to a stakeholder.",
+    "answer": "Situation: three weeks before a client's go-live, our load test showed the estimate calculator timing out on their largest projects. Task: tell the client the date was at risk. Action: I laid out three options with dates: ship on time without the calculator for large projects, delay two weeks, or ship with a background calculation and a 'results in a minute' UX. I recommended the third and showed the prototype. Result: they chose it, we shipped on time, and the async design became the permanent one.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-12",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "expert",
+    "role": "consultant",
+    "question": "How do you keep growing technically while delivering full time?",
+    "answer": "Certifications tied to real work (the architect certs came while I was designing the package); a preview org on every release with an hour a week reading notes; building small things with new features (my first Agentforce action was a weekend project); and teaching, because explaining the order of execution to a junior is the best way to check I still understand it. Next on the list: Data 360 and Agentforce, because that's where client questions are heading.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-13",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "trick",
+    "role": "consultant",
+    "question": "What's your biggest weakness?",
+    "answer": "I default to building the robust version when the client sometimes needs the quick one. I've learned to ask 'what's the smallest thing that answers the question' and to timebox prototypes, and my product owner would say I'm much better at it than I was three years ago. It's still where I have to check myself.",
+    "origin": "doc"
+  },
+  {
+    "id": "behavioral-14",
+    "cloud": "leadership-projects",
+    "topic": "Behavioral & Consulting Fit",
+    "level": "trick",
+    "role": "consultant",
+    "question": "Where do you see yourself in three years?",
+    "answer": "Leading the technical side of Salesforce engagements for clients, likely as a technical architect, with a track record of delivered implementations at GearKeep LLC. I'd like to have added Service Cloud and Agentforce depth to the Sales and platform work I have now. And still writing code.",
+    "origin": "doc"
+  }
+]
